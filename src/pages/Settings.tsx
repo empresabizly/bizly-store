@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { storeAddress, waNumber } from '../utils/whatsapp';
+import { waNumber } from '../utils/whatsapp';
+import { storeUrl, withoutProtocol } from '../config/site';
 import { doc, updateDoc, getDoc, writeBatch, increment, arrayUnion } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
@@ -8,15 +9,15 @@ import { BUSINESS_CATEGORIES, AccessCode } from '../types';
 import LogoUploader from '../components/LogoUploader';
 import CoverUploader from '../components/CoverUploader';
 import LockedFeature from '../components/LockedFeature';
-import DashboardNav from '../components/DashboardNav';
+import PanelLayout from '../components/PanelLayout';
 import { getPlanFeatures, getEffectivePlan, PLAN_FEATURES, PLAN_ORDER } from '../config/plans';
 
 type SubTab = 'identidad' | 'informacion' | 'plan';
 
 const SUB_TABS: { key: SubTab; label: string }[] = [
-  { key: 'identidad', label: '🏪 Identidad' },
-  { key: 'informacion', label: '📋 Información' },
-  { key: 'plan', label: '💳 Plan' },
+  { key: 'identidad', label: 'Identidad' },
+  { key: 'informacion', label: 'Información' },
+  { key: 'plan', label: 'Plan' },
 ];
 
 export default function Settings() {
@@ -133,20 +134,15 @@ export default function Settings() {
   }
 
   if (!business) {
-    return <div className="min-h-screen flex items-center justify-center text-black/40">Cargando...</div>;
+    return <div className="min-h-screen flex items-center justify-center text-black/60">Cargando...</div>;
   }
 
   return (
-    <div className="min-h-screen bg-bizly-cream">
-      <header className="bg-white border-b px-6 py-4">
-        <h1 className="font-heading font-bold">{business.name}</h1>
-      </header>
+    <PanelLayout active="configuracion">
 
-      <DashboardNav active="configuracion" />
-
-      <main className="max-w-2xl mx-auto px-6 py-8">
-        <h2 className="font-heading text-lg font-semibold mb-1">Configuración de tu tienda</h2>
-        <p className="text-xs text-black/40 mb-5">
+      <main className="max-w-3xl mx-auto px-4 sm:px-8 py-8">
+        <h2 className="font-heading text-2xl font-bold mb-1">Configuración de tu tienda</h2>
+        <p className="text-xs text-black/60 mb-5">
           Tu logo, tus datos y tu plan. Los colores y el diseño están en la pestaña Diseño.
         </p>
 
@@ -167,13 +163,13 @@ export default function Settings() {
         {/* IDENTIDAD */}
         {subTab === 'identidad' && (
           <div className="space-y-6">
-            <div className="bg-white rounded-xl shadow-sm p-5">
+            <div className="bg-white rounded-xl border border-black/10 p-5">
               <h3 className="font-heading text-sm font-semibold mb-3">Logo</h3>
               <LogoUploader />
             </div>
-            <div className="bg-white rounded-xl shadow-sm p-5">
+            <div className="bg-white rounded-xl border border-black/10 p-5">
               <h3 className="font-heading text-sm font-semibold mb-1">Portada de tu tienda</h3>
-              <p className="text-xs text-black/40 mb-3">Se muestra como banner arriba de tu catálogo público.</p>
+              <p className="text-xs text-black/60 mb-3">Se muestra como banner arriba de tu catálogo público.</p>
               {getPlanFeatures(business).customCover ? (
                 <CoverUploader />
               ) : (
@@ -188,7 +184,7 @@ export default function Settings() {
 
         {/* INFORMACIÓN */}
         {subTab === 'informacion' && (
-          <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+          <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-black/10 p-5 space-y-4">
             <div>
               <label className="text-sm font-medium">Nombre del negocio</label>
               <input
@@ -197,8 +193,8 @@ export default function Settings() {
                 onChange={(e) => setName(e.target.value)}
                 required
               />
-              <p className="text-xs text-black/30 mt-1">
-                Tu enlace sigue siendo {storeAddress(business.slug)} (no cambia aunque edites el nombre).
+              <p className="text-xs text-black/50 mt-1">
+                Tu enlace sigue siendo {withoutProtocol(storeUrl(business))} (no cambia aunque edites el nombre).
               </p>
             </div>
 
@@ -215,7 +211,7 @@ export default function Settings() {
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-black/30 mt-1">
+              <p className="text-xs text-black/50 mt-1">
                 Define qué estilo de tienda pública se usa automáticamente (menú, boutique, catálogo técnico, etc.).
               </p>
             </div>
@@ -317,18 +313,18 @@ export default function Settings() {
               disabled={saving}
               className="w-full py-3 rounded-full bg-bizly-green text-white font-semibold disabled:opacity-60"
             >
-              {saving ? 'Guardando...' : saved ? '✓ Guardado' : 'Guardar cambios'}
+              {saving ? 'Guardando...' : saved ? 'Guardado' : 'Guardar cambios'}
             </button>
           </form>
         )}
 
         {/* PLAN */}
         {subTab === 'plan' && (
-          <div className="bg-white rounded-xl shadow-sm p-5">
+          <div className="bg-white rounded-xl border border-black/10 p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <p className="font-semibold">{PLAN_FEATURES[getEffectivePlan(business)].label}</p>
-                <p className="text-xs text-black/40">{PLAN_FEATURES[getEffectivePlan(business)].price}</p>
+                <p className="text-xs text-black/60">{PLAN_FEATURES[getEffectivePlan(business)].price}</p>
                 {business.planExpiresAt && business.planExpiresAt > Date.now() && (
                   <p className="text-xs text-bizly-green font-medium mt-1">
                     Vence el {new Date(business.planExpiresAt).toLocaleDateString('es-MX')}
@@ -350,7 +346,7 @@ export default function Settings() {
                   }`}
                 >
                   <span className={p === getEffectivePlan(business) ? 'font-semibold' : ''}>{PLAN_FEATURES[p].label}</span>
-                  <span className="text-xs text-black/40">{PLAN_FEATURES[p].price}</span>
+                  <span className="text-xs text-black/60">{PLAN_FEATURES[p].price}</span>
                 </div>
               ))}
             </div>
@@ -363,8 +359,8 @@ export default function Settings() {
             </Link>
 
             <div className="border-t mt-5 pt-5">
-              <p className="text-sm font-semibold mb-1">🎁 ¿Tienes un código de acceso?</p>
-              <p className="text-xs text-black/40 mb-3">
+              <p className="text-sm font-semibold mb-1">¿Tienes un código de acceso?</p>
+              <p className="text-xs text-black/60 mb-3">
                 Canjéalo para probar un plan premium por tiempo limitado.
               </p>
               <div className="flex gap-2">
@@ -393,12 +389,12 @@ export default function Settings() {
                 to="/dashboard/admin"
                 className="block mt-4 text-center py-2.5 rounded-full bg-black/5 text-xs font-semibold"
               >
-                🛠️ Panel de administrador
+                Panel de administrador
               </Link>
             )}
           </div>
         )}
       </main>
-    </div>
+    </PanelLayout>
   );
 }

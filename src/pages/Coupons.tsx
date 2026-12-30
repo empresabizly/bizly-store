@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { collection, query, where, getDocs, doc, setDoc, deleteDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import DashboardNav from '../components/DashboardNav';
+import PanelLayout from '../components/PanelLayout';
 import { Coupon, Order } from '../types';
 import * as XLSX from 'xlsx';
 
 type Tab = 'cupones' | 'vendedores';
 
 export default function Coupons() {
-  const { business, logout, loading: authLoading } = useAuth();
+  const { business, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -185,21 +185,13 @@ export default function Coupons() {
   }
 
   return (
-    <div className="min-h-screen bg-bizly-cream">
-      <header className="bg-white border-b px-6 py-4 flex items-center justify-between">
-        <h1 className="font-heading font-bold">{business.name}</h1>
-        <button onClick={logout} className="text-sm text-black/50">
-          Cerrar sesión
-        </button>
-      </header>
+    <PanelLayout active="cupones">
 
-      <DashboardNav active="cupones" />
-
-      <main className="max-w-4xl mx-auto px-6 py-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="font-heading text-lg font-semibold">Cupones</h2>
-            <p className="text-xs text-black/40">
+            <h2 className="font-heading text-2xl font-bold">Cupones</h2>
+            <p className="text-xs text-black/60">
               Códigos de descuento reales que tus clientes aplican al pagar desde tu tienda.
             </p>
           </div>
@@ -220,7 +212,7 @@ export default function Coupons() {
               tab === 'cupones' ? 'bg-bizly-dark text-white' : 'bg-white text-black/50 border border-black/10'
             }`}
           >
-            🎟️ Cupones
+            Cupones
           </button>
           <button
             onClick={() => setTab('vendedores')}
@@ -228,7 +220,7 @@ export default function Coupons() {
               tab === 'vendedores' ? 'bg-bizly-dark text-white' : 'bg-white text-black/50 border border-black/10'
             }`}
           >
-            👤 Panel de vendedores
+            Panel de vendedores
           </button>
         </div>
 
@@ -236,7 +228,7 @@ export default function Coupons() {
           <>
 
         {showForm && (
-          <form onSubmit={handleCreate} className="bg-white rounded-xl shadow-sm p-5 mb-6 space-y-4">
+          <form onSubmit={handleCreate} className="bg-white rounded-xl border border-black/10 p-5 mb-6 space-y-4">
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-medium text-black/50">Código</label>
@@ -335,7 +327,7 @@ export default function Coupons() {
                   />
                 </div>
               </div>
-              <p className="text-[11px] text-black/30 mt-1">
+              <p className="text-[11px] text-black/50 mt-1">
                 Si asignas un vendedor, este cupón aparece en el "Panel de vendedores" con sus
                 ventas y comisión calculada automáticamente.
               </p>
@@ -354,16 +346,16 @@ export default function Coupons() {
         )}
 
         {loadingCoupons ? (
-          <p className="text-black/40">Cargando cupones...</p>
+          <p className="text-black/60">Cargando cupones...</p>
         ) : coupons.length === 0 ? (
-          <p className="text-center text-black/40 py-10">Todavía no tienes cupones. Crea el primero arriba.</p>
+          <p className="text-center text-black/60 py-10">Todavía no tienes cupones. Crea el primero arriba.</p>
         ) : (
           <div className="space-y-3">
             {coupons.map((c) => {
               const expired = c.expiresAt && c.expiresAt < Date.now();
               const exhausted = c.usageLimit !== undefined && c.usageCount >= c.usageLimit;
               return (
-                <div key={c.id} className="bg-white rounded-xl shadow-sm p-4 flex items-center justify-between gap-3">
+                <div key={c.id} className="bg-white rounded-xl border border-black/10 p-4 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="font-mono font-bold text-sm">{c.code}</p>
@@ -371,7 +363,7 @@ export default function Coupons() {
                         className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${
                           c.active && !expired && !exhausted
                             ? 'bg-green-100 text-green-700'
-                            : 'bg-black/5 text-black/40'
+                            : 'bg-black/5 text-black/60'
                         }`}
                       >
                         {!c.active ? 'Inactivo' : expired ? 'Expirado' : exhausted ? 'Agotado' : 'Activo'}
@@ -381,13 +373,13 @@ export default function Coupons() {
                       {c.type === 'percentage' ? `${c.value}% de descuento` : `$${c.value} MXN de descuento`}
                       {c.minOrderAmount ? ` · compra mínima $${c.minOrderAmount}` : ''}
                     </p>
-                    <p className="text-[11px] text-black/30 mt-0.5">
+                    <p className="text-[11px] text-black/50 mt-0.5">
                       Usado {c.usageCount}{c.usageLimit ? ` / ${c.usageLimit}` : ''} veces
                       {c.expiresAt ? ` · expira ${new Date(c.expiresAt).toLocaleDateString('es-MX')}` : ''}
                     </p>
                     {c.sellerName && (
                       <p className="text-[11px] text-bizly-green font-medium mt-0.5">
-                        👤 {c.sellerName}{c.commissionPercent ? ` · ${c.commissionPercent}% comisión` : ''}
+                        {c.sellerName}{c.commissionPercent ? ` · ${c.commissionPercent}% comisión` : ''}
                       </p>
                     )}
                   </div>
@@ -412,7 +404,7 @@ export default function Coupons() {
         )}
 
       </main>
-    </div>
+    </PanelLayout>
   );
 }
 
@@ -433,18 +425,18 @@ function VendorsPanel({ stats, onExport }: { stats: SellerStat[]; onExport: () =
   return (
     <div>
       <div className="grid grid-cols-2 gap-4 mb-6">
-        <div className="bg-white rounded-xl shadow-sm p-4">
-          <p className="text-xs text-black/40">Ventas totales por vendedores</p>
+        <div className="bg-white rounded-xl border border-black/10 p-4">
+          <p className="text-xs text-black/60">Ventas totales por vendedores</p>
           <p className="text-2xl font-bold text-bizly-dark mt-1">${totalSales} MXN</p>
         </div>
-        <div className="bg-white rounded-xl shadow-sm p-4">
-          <p className="text-xs text-black/40">Total a pagar en comisiones</p>
+        <div className="bg-white rounded-xl border border-black/10 p-4">
+          <p className="text-xs text-black/60">Total a pagar en comisiones</p>
           <p className="text-2xl font-bold text-bizly-green mt-1">${totalCommission} MXN</p>
         </div>
       </div>
 
       <div className="flex items-center justify-between mb-3">
-        <p className="text-xs text-black/40">
+        <p className="text-xs text-black/60">
           Cada vendedor se identifica por el cupón que le asignaste con su nombre.
         </p>
         <button
@@ -452,19 +444,19 @@ function VendorsPanel({ stats, onExport }: { stats: SellerStat[]; onExport: () =
           disabled={stats.length === 0}
           className="px-4 py-2 rounded-full bg-bizly-dark text-white text-xs font-semibold disabled:opacity-40 shrink-0"
         >
-          📊 Descargar Excel
+          Descargar Excel
         </button>
       </div>
 
       {stats.length === 0 ? (
-        <div className="text-center py-16 text-black/40 bg-white rounded-xl shadow-sm">
+        <div className="text-center py-16 text-black/60 bg-white rounded-xl border border-black/10">
           <p>Todavía no tienes cupones asignados a un vendedor.</p>
           <p className="text-xs mt-1">
-            Ve a la pestaña "🎟️ Cupones" → crea uno → llena el campo "Nombre del vendedor".
+            Ve a la pestaña "Cupones" → crea uno → llena el campo "Nombre del vendedor".
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white rounded-xl border border-black/10 overflow-hidden">
           <div className="grid grid-cols-5 gap-2 px-4 py-3 bg-black/[0.03] text-[11px] font-semibold text-black/50">
             <span>Vendedor</span>
             <span>Cupón</span>

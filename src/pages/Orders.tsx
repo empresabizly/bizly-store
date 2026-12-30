@@ -3,13 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { collection, query, where, onSnapshot, orderBy, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import DashboardNav from '../components/DashboardNav';
-import { storeAddress, waLink } from '../utils/whatsapp';
+import PanelLayout from '../components/PanelLayout';
+import { waLink } from '../utils/whatsapp';
 import { Order, OrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../types';
 import { playNotificationSound, showBrowserNotification } from '../utils/notifications';
 
 export default function Orders() {
-  const { business, logout, loading: authLoading } = useAuth();
+  const { business, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
@@ -33,7 +33,7 @@ export default function Orders() {
         if (brandNew) {
           knownOrderIds.current.add(brandNew.id);
           playNotificationSound();
-          showBrowserNotification('🛎️ Nuevo pedido', `${brandNew.customerName} — $${brandNew.total} MXN`);
+          showBrowserNotification('Nuevo pedido', `${brandNew.customerName} — $${brandNew.total} MXN`);
         }
       }
 
@@ -78,38 +78,20 @@ export default function Orders() {
   const filteredOrders = filter === 'todos' ? orders : orders.filter((o) => o.status === filter);
 
   return (
-    <div className="min-h-screen bg-bizly-cream">
-      <header className="bg-white border-b px-6 py-4 flex items-center justify-between">
-        <div>
-          <h1 className="font-heading font-bold">{business.name}</h1>
-          <a
-            href={`/tienda/${business.slug}`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs text-bizly-green"
-          >
-            {storeAddress(business.slug)} ↗
-          </a>
-        </div>
-        <button onClick={logout} className="text-sm text-black/50">
-          Cerrar sesión
-        </button>
-      </header>
+    <PanelLayout active="pedidos">
 
-      <DashboardNav active="pedidos" />
-
-      <main className="max-w-4xl mx-auto px-6 py-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8">
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
-          <div className="bg-white rounded-xl shadow-sm p-4">
-            <p className="text-xs text-black/40">Pedidos nuevos</p>
+          <div className="bg-white rounded-xl border border-black/10 p-4">
+            <p className="text-xs text-black/60">Pedidos nuevos</p>
             <p className="text-2xl font-bold text-bizly-dark mt-1">{newCount}</p>
           </div>
-          <div className="bg-white rounded-xl shadow-sm p-4">
-            <p className="text-xs text-black/40">Total de pedidos</p>
+          <div className="bg-white rounded-xl border border-black/10 p-4">
+            <p className="text-xs text-black/60">Total de pedidos</p>
             <p className="text-2xl font-bold text-bizly-dark mt-1">{orders.length}</p>
           </div>
-          <div className="bg-white rounded-xl shadow-sm p-4 col-span-2 sm:col-span-1">
-            <p className="text-xs text-black/40">Ventas completadas</p>
+          <div className="bg-white rounded-xl border border-black/10 p-4 col-span-2 sm:col-span-1">
+            <p className="text-xs text-black/60">Ventas completadas</p>
             <p className="text-2xl font-bold text-bizly-green mt-1">${totalSales} MXN</p>
           </div>
         </div>
@@ -129,16 +111,16 @@ export default function Orders() {
         </div>
 
         {loadingOrders ? (
-          <p className="text-black/40">Cargando pedidos...</p>
+          <p className="text-black/60">Cargando pedidos...</p>
         ) : filteredOrders.length === 0 ? (
-          <div className="text-center py-16 text-black/40">
+          <div className="text-center py-16 text-black/60">
             <p>Todavía no tienes pedidos {filter !== 'todos' ? `en estado "${ORDER_STATUS_LABELS[filter as OrderStatus]}"` : ''}.</p>
             <p className="text-xs mt-1">Los pedidos aparecen aquí cuando un cliente compra desde tu tienda pública.</p>
           </div>
         ) : (
           <div className="space-y-4">
             {filteredOrders.map((order) => (
-              <div key={order.id} className="bg-white rounded-xl shadow-sm p-4">
+              <div key={order.id} className="bg-white rounded-xl border border-black/10 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="font-medium">{order.customerName}</p>
@@ -152,7 +134,7 @@ export default function Orders() {
                         {order.customerPhone}
                       </a>
                     )}
-                    <p className="text-xs text-black/30 mt-1">
+                    <p className="text-xs text-black/50 mt-1">
                       {new Date(order.createdAt).toLocaleString('es-MX', {
                         day: 'numeric',
                         month: 'short',
@@ -200,6 +182,6 @@ export default function Orders() {
           </div>
         )}
       </main>
-    </div>
+    </PanelLayout>
   );
 }

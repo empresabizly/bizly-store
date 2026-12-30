@@ -20,7 +20,3 @@ export function openWhatsApp(raw: string | undefined, message: string) {
   const win = window.open(url, '_blank');
   if (!win) window.location.href = url;
 }
-
-export function storeAddress(slug: string): string {
-  return `${window.location.host}/tienda/${slug}`;
-}

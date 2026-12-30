@@ -17,9 +17,9 @@ function squareIcon(logoUrl: string, size: number): string {
  * (nombre, logo y color del negocio) en vez del genérico de Bizly Store.
  * Devuelve una función para restaurar todo al salir de la tienda.
  */
-export function applyStorePwa(business: Business): () => void {
+export function applyStorePwa(business: Business, base: string): () => void {
   const origin = window.location.origin;
-  const startUrl = `/tienda/${business.slug}`;
+  const startUrl = base || '/';
   const accent = business.primaryColor || '#0B0F19';
 
   const icon192 = business.logoUrl ? squareIcon(business.logoUrl, 192) : `${origin}/icon-192.png`;

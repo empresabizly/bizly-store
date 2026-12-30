@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import DashboardNav from '../components/DashboardNav';
+import PanelLayout from '../components/PanelLayout';
 import LockedFeature from '../components/LockedFeature';
 import { getPlanFeatures, PLAN_FEATURES } from '../config/plans';
 import { AnalyticsEvent, Order, Product } from '../types';
@@ -11,7 +11,7 @@ import { AnalyticsEvent, Order, Product } from '../types';
 const DAYS_TO_SHOW = 14;
 
 export default function Stats() {
-  const { business, logout, loading: authLoading } = useAuth();
+  const { business, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [orders, setOrders] = useState<Order[]>([]);
   const [events, setEvents] = useState<AnalyticsEvent[]>([]);
@@ -46,19 +46,11 @@ export default function Stats() {
   const hasAccess = getPlanFeatures(business).advancedStats;
 
   return (
-    <div className="min-h-screen bg-bizly-cream">
-      <header className="bg-white border-b px-6 py-4 flex items-center justify-between">
-        <h1 className="font-heading font-bold">{business.name}</h1>
-        <button onClick={logout} className="text-sm text-black/50">
-          Cerrar sesión
-        </button>
-      </header>
+    <PanelLayout active="estadisticas">
 
-      <DashboardNav active="estadisticas" />
-
-      <main className="max-w-4xl mx-auto px-6 py-8">
-        <h2 className="font-heading text-lg font-semibold mb-1">Estadísticas</h2>
-        <p className="text-xs text-black/40 mb-6">
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8">
+        <h2 className="font-heading text-2xl font-bold mb-1">Estadísticas</h2>
+        <p className="text-xs text-black/60 mb-6">
           Datos reales de tu tienda desde que se activó este panel. Las visitas y vistas de
           producto empezaron a contarse a partir de esta actualización — no hay datos de
           antes.
@@ -70,12 +62,12 @@ export default function Stats() {
             message="Las estadísticas avanzadas están disponibles desde el plan Emprendedor."
           />
         ) : loadingData ? (
-          <p className="text-black/40">Cargando estadísticas...</p>
+          <p className="text-black/60">Cargando estadísticas...</p>
         ) : (
           <StatsContent orders={orders} events={events} products={products} />
         )}
       </main>
-    </div>
+    </PanelLayout>
   );
 }
 
@@ -155,17 +147,17 @@ function StatsContent({
       </div>
 
       {conversionRate !== null && (
-        <div className="bg-white rounded-xl shadow-sm p-5">
-          <p className="text-xs text-black/40 mb-1">Tasa de conversión aproximada</p>
+        <div className="bg-white rounded-xl border border-black/10 p-5">
+          <p className="text-xs text-black/60 mb-1">Tasa de conversión aproximada</p>
           <p className="text-2xl font-bold text-bizly-dark">{conversionRate}%</p>
-          <p className="text-[11px] text-black/30 mt-1">
+          <p className="text-[11px] text-black/50 mt-1">
             Pedidos ÷ visitas de los últimos 30 días. Es aproximada porque una misma persona
             puede visitar varias veces sin contarse por separado.
           </p>
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm p-5">
+      <div className="bg-white rounded-xl border border-black/10 p-5">
         <h3 className="text-sm font-semibold mb-4">Ventas de los últimos {DAYS_TO_SHOW} días</h3>
         <div className="flex items-end gap-1.5 h-32">
           {dayBuckets.map((d, i) => (
@@ -181,39 +173,39 @@ function StatsContent({
         <div className="flex gap-1.5 mt-2">
           {dayBuckets.map((d, i) => (
             <div key={i} className="flex-1 text-center">
-              {i % 3 === 0 && <span className="text-[9px] text-black/30">{d.label.split(' ')[0]}</span>}
+              {i % 3 === 0 && <span className="text-[9px] text-black/50">{d.label.split(' ')[0]}</span>}
             </div>
           ))}
         </div>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">
-        <div className="bg-white rounded-xl shadow-sm p-5">
-          <h3 className="text-sm font-semibold mb-3">🏆 Productos más vendidos</h3>
+        <div className="bg-white rounded-xl border border-black/10 p-5">
+          <h3 className="text-sm font-semibold mb-3">Productos más vendidos</h3>
           {topSelling.length === 0 ? (
-            <p className="text-xs text-black/40">Todavía no hay ventas registradas.</p>
+            <p className="text-xs text-black/60">Todavía no hay ventas registradas.</p>
           ) : (
             <div className="space-y-2">
               {topSelling.map((p, i) => (
                 <div key={i} className="flex items-center justify-between text-sm">
                   <span className="truncate">{p.name}</span>
-                  <span className="text-black/40 text-xs shrink-0">{p.quantity} vendidos</span>
+                  <span className="text-black/60 text-xs shrink-0">{p.quantity} vendidos</span>
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm p-5">
-          <h3 className="text-sm font-semibold mb-3">👀 Productos más vistos</h3>
+        <div className="bg-white rounded-xl border border-black/10 p-5">
+          <h3 className="text-sm font-semibold mb-3">Productos más vistos</h3>
           {topViewed.length === 0 ? (
-            <p className="text-xs text-black/40">Todavía no hay vistas registradas.</p>
+            <p className="text-xs text-black/60">Todavía no hay vistas registradas.</p>
           ) : (
             <div className="space-y-2">
               {topViewed.map((p, i) => (
                 <div key={i} className="flex items-center justify-between text-sm">
                   <span className="truncate">{p.name}</span>
-                  <span className="text-black/40 text-xs shrink-0">{p.count} vistas</span>
+                  <span className="text-black/60 text-xs shrink-0">{p.count} vistas</span>
                 </div>
               ))}
             </div>
@@ -226,8 +218,8 @@ function StatsContent({
 
 function MetricCard({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="bg-white rounded-xl shadow-sm p-4">
-      <p className="text-xs text-black/40">{label}</p>
+    <div className="bg-white rounded-xl border border-black/10 p-4">
+      <p className="text-xs text-black/60">{label}</p>
       <p className="text-xl font-bold text-bizly-dark mt-1">{value}</p>
     </div>
   );

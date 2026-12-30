@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import DashboardNav from '../components/DashboardNav';
+import PanelLayout from '../components/PanelLayout';
 import ImageUploader from '../components/ImageUploader';
 import CoverUploader from '../components/CoverUploader';
 import TrialButton from '../components/TrialButton';
@@ -28,6 +28,7 @@ import {
   textOn,
 } from '../config/design';
 import { ALL_ENGINES, EngineKey, SECTION_DEFS, THEMES, ThemeKey, getSectionOrder } from '../config/storeTemplates';
+import { storePath } from '../config/site';
 import { extractDominantColor } from '../utils/extractDominantColor';
 import { deleteCloudinaryImage } from '../cloudinary/deleteImage';
 
@@ -218,13 +219,9 @@ export default function DesignStudio() {
   const faq = design.faq || [];
 
   return (
-    <div className="min-h-screen bg-bizly-cream">
-      <header className="bg-white border-b px-6 py-4">
-        <h1 className="font-heading font-bold">{business.name}</h1>
-      </header>
-      <DashboardNav active="diseno" />
+    <PanelLayout active="diseno">
 
-      <div className="lg:hidden sticky top-0 z-20 bg-bizly-cream px-4 py-3 flex gap-2">
+      <div className="lg:hidden sticky top-16 z-10 bg-[#F5F5F4] px-4 py-3 flex gap-2">
         {(['editar', 'ver'] as const).map((v) => (
           <button
             key={v}
@@ -238,7 +235,7 @@ export default function DesignStudio() {
         ))}
       </div>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:pt-8 pb-28 lg:grid lg:grid-cols-[minmax(0,1fr)_440px] gap-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-8 lg:pt-8 pb-28 lg:grid lg:grid-cols-[minmax(0,1fr)_440px] gap-8">
         <div className={`space-y-4 ${view === 'ver' ? 'hidden lg:block' : ''}`}>
           <div className="pt-2 lg:pt-0">
             <h2 className="font-heading text-2xl font-bold">Diseña tu tienda</h2>
@@ -508,7 +505,7 @@ export default function DesignStudio() {
         </div>
 
         <div className={view === 'editar' ? 'hidden lg:block' : ''}>
-          <div className="lg:sticky lg:top-6">
+          <div className="lg:sticky lg:top-24">
             <div className="flex justify-center gap-1 mb-3">
               {(['celular', 'computadora'] as const).map((d) => (
                 <button
@@ -525,7 +522,7 @@ export default function DesignStudio() {
               <iframe
                 ref={frame}
                 title="Vista previa de tu tienda"
-                src={`/tienda/${business.slug}?preview=1`}
+                src={`${storePath(business.slug)}?preview=1`}
                 className="block w-full h-full bg-white"
               />
             </PreviewFrame>
@@ -533,7 +530,7 @@ export default function DesignStudio() {
         </div>
       </main>
 
-      <div className="fixed bottom-0 inset-x-0 z-30 bg-white border-t">
+      <div className="fixed bottom-0 inset-x-0 lg:left-64 z-[15] bg-white border-t">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
           <p className="text-xs sm:text-sm text-black/60" role="status">
             {status === 'error'
@@ -582,7 +579,7 @@ export default function DesignStudio() {
           </div>
         </div>
       )}
-    </div>
+    </PanelLayout>
   );
 }
 

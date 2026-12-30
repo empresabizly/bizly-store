@@ -1,26 +1,18 @@
 import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import { storeAddress, waNumber } from '../utils/whatsapp';
+import { waNumber } from '../utils/whatsapp';
+import { slugify, slugProblem } from '../config/site';
 import { BUSINESS_CATEGORIES, Business } from '../types';
-
-function slugify(text: string) {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-');
-}
 
 export default function Onboarding() {
   const { user, refreshBusiness } = useAuth();
   const navigate = useNavigate();
 
   const [name, setName] = useState('');
+  const [link, setLink] = useState<string | null>(null); // null = se arma solo con el nombre
   const [category, setCategory] = useState<string>(BUSINESS_CATEGORIES[0].value);
   const [description, setDescription] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
@@ -35,9 +27,14 @@ export default function Onboarding() {
     setLoading(true);
 
     try {
-      const slug = slugify(name).slice(0, 60);
-      if (!slug) {
-        setError('Usa letras o números en el nombre de tu negocio.');
+      const slug = slugify(link ?? name);
+      const problem = slugProblem(slug);
+      if (problem) {
+        setError(problem);
+        return;
+      }
+      if ((await getDoc(doc(db, 'businesses', slug))).exists()) {
+        setError('Ese enlace ya lo tiene otra tienda. Cámbialo un poco e intenta de nuevo.');
         return;
       }
       if (waNumber(whatsapp).length < 11) {
@@ -62,7 +59,7 @@ export default function Onboarding() {
       await refreshBusiness();
       navigate('/dashboard');
     } catch (err) {
-      setError('No se pudo crear tu negocio. Intenta con otro nombre.');
+      setError('No se pudo crear tu negocio. Revisa tu internet e intenta de nuevo.');
     } finally {
       setLoading(false);
     }
@@ -71,8 +68,8 @@ export default function Onboarding() {
   return (
     <div className="min-h-screen bg-bizly-cream flex items-center justify-center px-6 py-12">
       <div className="w-full max-w-lg bg-white rounded-2xl shadow-sm p-8">
-        <h1 className="font-heading text-xl font-bold">Creemos tu tienda en minutos</h1>
-        <p className="text-sm text-black/50 mt-1">Paso 1 de 1 — Información del negocio</p>
+        <h1 className="font-heading text-xl font-bold">Crea tu tienda</h1>
+        <p className="text-sm text-black/50 mt-1">Después podrás cambiar todo menos el enlace.</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
@@ -84,11 +81,25 @@ export default function Onboarding() {
               placeholder="Ej. Boutique Luna"
               required
             />
-            {name && (
-              <p className="text-xs text-black/40 mt-1">
-                Tu tienda estará en: {storeAddress(slugify(name))}
-              </p>
-            )}
+          </div>
+
+          <div>
+            <label htmlFor="enlace" className="text-sm font-medium">
+              El enlace de tu tienda
+            </label>
+            <div className="flex items-center mt-1 border rounded-lg focus-within:ring-2 focus-within:ring-bizly-green overflow-hidden">
+              <span className="pl-4 text-sm text-black/50 truncate max-w-[55%]">{window.location.host}/</span>
+              <input
+                id="enlace"
+                className="flex-1 min-w-0 py-2 pr-4 font-medium focus:outline-none"
+                value={link ?? slugify(name)}
+                onChange={(e) => setLink(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+                placeholder="mi-tienda"
+                autoCapitalize="none"
+                maxLength={40}
+              />
+            </div>
+            <p className="text-xs text-black/50 mt-1">Es el que vas a compartir. Elígelo bien: después no se cambia.</p>
           </div>
 
           <div>

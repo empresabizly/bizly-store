@@ -32,6 +32,8 @@ export interface Business {
   lastRedeemedCode?: string;
   trialUsed?: boolean; // ya usó su prueba gratis (no la puede repetir)
   design?: StoreDesign;
+  domainRequest?: string | null; // dominio propio que pidió conectar
+  customDomain?: string | null; // dominio ya conectado (solo lo escribe el administrador)
   createdAt: number;
 }
 
@@ -55,6 +57,7 @@ export interface PaymentConfig {
   holder?: string;
   account?: string;
   instructions?: string;
+  siteHost?: string; // dirección .pages.dev, a donde apuntan los dominios propios
   links?: Partial<Record<Business['plan'], string>>; // enlace de cobro por plan (ej. Mercado Pago)
 }
 

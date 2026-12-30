@@ -18,6 +18,7 @@ export interface PlanFeatures {
   removeBranding: boolean; // quita "Creado con Bizly Store" de la tienda pública
   customCover: boolean; // subir imagen de portada
   advancedStats: boolean; // estadísticas de visitas/ventas
+  customDomain: boolean; // conectar www.sumarca.com
   designLevel: 0 | 1 | 2 | 3; // qué tanto puede personalizar su diseño (ver design.ts)
 }
 
@@ -27,11 +28,12 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     price: '$0 MXN',
     monthlyPrice: 0,
     tagline: 'Para empezar a vender hoy',
-    bullets: ['Hasta 10 productos', 'Tienda con carrito y pedidos por WhatsApp', 'Color de tu marca y 4 plantillas', 'Cupones de descuento'],
+    bullets: ['Hasta 10 productos', 'Enlace propio y código QR', 'Tienda con carrito y pedidos por WhatsApp', 'Color de tu marca y 4 plantillas', 'Cupones de descuento'],
     maxProducts: 10,
     removeBranding: false,
     customCover: false,
     advancedStats: false,
+    customDomain: false,
     designLevel: 0,
   },
   basico: {
@@ -44,6 +46,7 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     removeBranding: false,
     customCover: true,
     advancedStats: false,
+    customDomain: false,
     designLevel: 1,
   },
   emprendedor: {
@@ -63,6 +66,7 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     removeBranding: true,
     customCover: true,
     advancedStats: true,
+    customDomain: false,
     designLevel: 2,
   },
   negocio: {
@@ -72,6 +76,7 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     tagline: 'Una página completa para tu negocio',
     bullets: [
       'Todo lo del plan Emprendedor',
+      'Tu propio dominio (se compra aparte)',
       'Galería de fotos de tu negocio',
       'Sección de preguntas frecuentes',
       'Fondo con el color exacto que quieras',
@@ -80,6 +85,7 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     removeBranding: true,
     customCover: true,
     advancedStats: true,
+    customDomain: true,
     designLevel: 3,
   },
 };

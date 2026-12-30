@@ -1,4 +1,8 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom';
+import { getSlugByDomain } from './context/AuthContext';
+import { isPlatformHost } from './config/site';
+import StoreLink from './pages/StoreLink';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Landing from './pages/Landing';
@@ -20,7 +24,34 @@ import DesignStudio from './pages/DesignStudio';
 import Plans from './pages/Plans';
 import { Privacy, Terms, Refunds } from './pages/Legal';
 
+function StoreRoute({ prefix }: { prefix: string }) {
+  const { slug = '' } = useParams();
+  return <Store key={slug} slug={slug} base={`${prefix}/${slug}`} />;
+}
+
+/** Entrada: decide si esta dirección es la plataforma o el dominio propio de una tienda. */
 export default function App() {
+  const [slug, setSlug] = useState<string | null | undefined>(isPlatformHost() ? null : undefined);
+
+  useEffect(() => {
+    if (slug !== undefined) return;
+    getSlugByDomain(window.location.hostname)
+      .then(setSlug)
+      .catch(() => setSlug(null));
+  }, [slug]);
+
+  if (slug === undefined) return null;
+  if (slug) {
+    return (
+      <BrowserRouter>
+        <Store slug={slug} base="" />
+      </BrowserRouter>
+    );
+  }
+  return <Platform />;
+}
+
+function Platform() {
   return (
     <BrowserRouter>
       <AuthProvider>
@@ -28,7 +59,7 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/registro" element={<Register />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/tienda/:slug/*" element={<Store />} />
+          <Route path="/tienda/:slug/*" element={<StoreRoute prefix="/tienda" />} />
           <Route path="/privacidad" element={<Privacy />} />
           <Route path="/terminos" element={<Terms />} />
           <Route path="/devoluciones" element={<Refunds />} />
@@ -38,6 +69,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <DesignStudio />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/enlace"
+            element={
+              <ProtectedRoute>
+                <StoreLink />
               </ProtectedRoute>
             }
           />
@@ -138,7 +177,8 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="*" element={<Landing />} />
+          {/* Enlace corto: va al final; las direcciones de la plataforma tienen prioridad. */}
+          <Route path="/:slug/*" element={<StoreRoute prefix="" />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

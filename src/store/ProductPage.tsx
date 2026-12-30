@@ -9,7 +9,7 @@ import { categoryLink } from './StoreNav';
 interface Props {
   product: Product;
   business: Business;
-  base: string;
+  base: string; // '' en un dominio propio
   engine: StoreEngine;
   theme: StoreTheme;
   allLabel: string;
@@ -52,11 +52,11 @@ export default function ProductPage(props: Props) {
   return (
     <div className="st-wrap pt-6 lg:pt-10 pb-10">
       <nav aria-label="Ruta" className="text-sm st-muted flex flex-wrap gap-x-2 mb-6">
-        <Link to={base} className="st-link">
+        <Link to={base || '/'} className="st-link">
           Inicio
         </Link>
         <span aria-hidden>/</span>
-        <Link to={product.category ? categoryLink(base, product.category) : `${base}?ver=todo`} className="st-link">
+        <Link to={product.category ? categoryLink(base, product.category) : `${base}/?ver=todo`} className="st-link">
           {product.category || allLabel}
         </Link>
         <span aria-hidden>/</span>

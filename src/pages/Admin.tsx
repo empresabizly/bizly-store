@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { collection, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, query, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import DashboardNav from '../components/DashboardNav';
+import PanelLayout from '../components/PanelLayout';
 import { AccessCode, Business, PaymentConfig, PaymentRequest } from '../types';
 import { PAID_PLANS, PLAN_FEATURES, getEffectivePlan } from '../config/plans';
 
@@ -18,7 +18,7 @@ function randomCode() {
 }
 
 export default function Admin() {
-  const { business, logout, loading: authLoading } = useAuth();
+  const { business, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [checking, setChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -36,6 +36,7 @@ export default function Admin() {
   const [manualPlan, setManualPlan] = useState<Business['plan']>('basico');
   const [manualDays, setManualDays] = useState('30');
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
+  const [domains, setDomains] = useState<Business[]>([]);
   const [pay, setPay] = useState<PaymentConfig>({});
   const [payMsg, setPayMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [manualMsg, setManualMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -57,11 +58,13 @@ export default function Admin() {
           const list = snap.docs.map((d) => d.data() as AccessCode);
           list.sort((a, b) => b.createdAt - a.createdAt);
           setCodes(list);
-          const [reqSnap, paySnap] = await Promise.all([
+          const [reqSnap, paySnap, domainSnap] = await Promise.all([
             getDocs(collection(db, 'paymentRequests')),
             getDoc(doc(db, 'config', 'pagos')),
+            getDocs(query(collection(db, 'businesses'), where('domainRequest', '>', ''))),
           ]);
           setRequests(reqSnap.docs.map((d) => d.data() as PaymentRequest).sort((a, b) => a.createdAt - b.createdAt));
+          setDomains(domainSnap.docs.map((d) => d.data() as Business));
           if (paySnap.exists()) setPay(paySnap.data() as PaymentConfig);
         }
       } catch {
@@ -166,6 +169,23 @@ export default function Admin() {
     }
   }
 
+  async function connectDomain(b: Business) {
+    const domain = b.domainRequest!;
+    if (!confirm(`¿Ya agregaste ${domain} en Cloudflare y dice "Active"?`)) return;
+    try {
+      const taken = await getDocs(query(collection(db, 'businesses'), where('customDomain', '==', domain)));
+      if (taken.docs.some((d) => d.id !== b.id)) {
+        setManualMsg({ ok: false, text: `${domain} ya está conectado a otra tienda.` });
+        return;
+      }
+      await updateDoc(doc(db, 'businesses', b.id), { customDomain: domain, domainRequest: null });
+      setDomains((prev) => prev.filter((x) => x.id !== b.id));
+      setManualMsg({ ok: true, text: `Listo: ${b.name} ya usa ${domain}.` });
+    } catch {
+      setManualMsg({ ok: false, text: 'No se pudo conectar el dominio. Revisa las reglas de Firestore.' });
+    }
+  }
+
   async function savePayment(e: FormEvent) {
     e.preventDefault();
     setPayMsg(null);
@@ -213,18 +233,11 @@ export default function Admin() {
   }
 
   return (
-    <div className="min-h-screen bg-bizly-cream">
-      <header className="bg-white border-b px-6 py-4 flex items-center justify-between">
-        <h1 className="font-heading font-bold">{business.name}</h1>
-        <button onClick={logout} className="text-sm text-black/50">
-          Cerrar sesión
-        </button>
-      </header>
-      <DashboardNav active="configuracion" />
+    <PanelLayout active="configuracion">
 
-      <main className="max-w-4xl mx-auto px-6 py-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8">
         {!isAdmin ? (
-          <div className="bg-white rounded-xl shadow-sm p-5">
+          <div className="bg-white rounded-xl border border-black/10 p-5">
             <h2 className="font-heading text-lg font-semibold mb-2">Panel de administrador</h2>
             <p className="text-sm text-black/60 mb-3">
               Esta cuenta todavía no es administradora. Para activarlo, en Firebase Console → Firestore, crea la
@@ -236,7 +249,7 @@ export default function Admin() {
               onClick={(e) => (e.target as HTMLInputElement).select()}
               className="w-full px-3 py-2 border rounded-lg text-xs font-mono bg-black/[0.02]"
             />
-            <p className="text-xs text-black/40 mt-3">
+            <p className="text-xs text-black/60 mt-3">
               El documento puede quedar sin campos (agrega uno cualquiera, por ejemplo <em>activo = true</em>).
               Después recarga esta página.
             </p>
@@ -256,21 +269,21 @@ export default function Admin() {
             )}
 
             <section>
-              <h2 className="font-heading text-lg font-semibold mb-1">💰 Pagos por revisar</h2>
-              <p className="text-xs text-black/40 mb-4">Confirma que el dinero te llegó antes de activar.</p>
+              <h2 className="font-heading text-lg font-semibold mb-1">Pagos por revisar</h2>
+              <p className="text-xs text-black/60 mb-4">Confirma que el dinero te llegó antes de activar.</p>
               {requests.length === 0 ? (
-                <p className="bg-white rounded-xl shadow-sm p-5 text-sm text-black/50">No hay pagos pendientes.</p>
+                <p className="bg-white rounded-xl border border-black/10 p-5 text-sm text-black/50">No hay pagos pendientes.</p>
               ) : (
                 <div className="space-y-2">
                   {requests.map((r) => (
-                    <div key={r.businessId} className="bg-white rounded-xl shadow-sm p-4">
+                    <div key={r.businessId} className="bg-white rounded-xl border border-black/10 p-4">
                       <p className="font-semibold text-sm">{r.businessName}</p>
                       <p className="text-sm text-black/60 mt-0.5">
                         Plan {PLAN_FEATURES[r.plan].label}, {r.months} {r.months === 1 ? 'mes' : 'meses'}: $
                         {PLAN_FEATURES[r.plan].monthlyPrice * r.months} MXN
                       </p>
-                      <p className="text-xs text-black/40 mt-0.5">
-                        {new Date(r.createdAt).toLocaleString('es-MX')} · /tienda/{r.businessId}
+                      <p className="text-xs text-black/60 mt-0.5">
+                        {new Date(r.createdAt).toLocaleString('es-MX')} · {window.location.host}/{r.businessId}
                       </p>
                       <div className="flex gap-2 mt-3">
                         <button
@@ -292,16 +305,45 @@ export default function Admin() {
               )}
             </section>
 
+            {domains.length > 0 && (
+              <section>
+                <h2 className="font-heading text-lg font-semibold mb-1">Dominios por conectar</h2>
+                <p className="text-sm text-black/60 mb-4">
+                  En Cloudflare abre Workers & Pages, tu proyecto, Custom domains, y agrega el dominio. Cuando diga
+                  "Active", conéctalo aquí.
+                </p>
+                <div className="space-y-2">
+                  {domains.map((b) => (
+                    <div key={b.id} className="bg-white rounded-xl border border-black/10 p-4 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="font-semibold select-all">{b.domainRequest}</p>
+                        <p className="text-sm text-black/60">
+                          {b.name}, plan {PLAN_FEATURES[getEffectivePlan(b)].label}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => connectDomain(b)}
+                        className="px-4 py-2 rounded-lg bg-bizly-green text-white text-sm font-semibold"
+                      >
+                        Ya está en Cloudflare, conectar
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
             <section>
-              <h2 className="font-heading text-lg font-semibold mb-1">🏦 Mis datos para cobrar</h2>
-              <p className="text-xs text-black/40 mb-4">Es lo que ve un cliente cuando elige un plan.</p>
-              <form onSubmit={savePayment} className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+              <h2 className="font-heading text-lg font-semibold mb-1">Mis datos para cobrar</h2>
+              <p className="text-xs text-black/60 mb-4">Es lo que ve un cliente cuando elige un plan.</p>
+              <form onSubmit={savePayment} className="bg-white rounded-xl border border-black/10 p-5 space-y-3">
                 {(
                   [
                     ['whatsapp', 'WhatsApp para comprobantes (10 dígitos)'],
                     ['bank', 'Banco'],
                     ['holder', 'A nombre de'],
                     ['account', 'CLABE o número de tarjeta para depósito'],
+                    ['siteHost', 'Dirección de Cloudflare de esta página (termina en .pages.dev)'],
                   ] as const
                 ).map(([key, label]) => (
                   <label key={key} className="block text-xs font-medium text-black/60">
@@ -342,13 +384,13 @@ export default function Admin() {
             </section>
 
             <section>
-              <h2 className="font-heading text-lg font-semibold mb-1">🎁 Códigos de acceso premium</h2>
-              <p className="text-xs text-black/40 mb-4">
+              <h2 className="font-heading text-lg font-semibold mb-1">Códigos de acceso premium</h2>
+              <p className="text-xs text-black/60 mb-4">
                 Crea un código para que tú o tus amigos prueben un plan por tiempo limitado. Quien lo canjea lo hace
                 desde Configuración → Plan.
               </p>
 
-              <form onSubmit={handleCreate} className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+              <form onSubmit={handleCreate} className="bg-white rounded-xl border border-black/10 p-5 space-y-4">
                 <div className="flex gap-2">
                   <input
                     value={code}
@@ -361,7 +403,7 @@ export default function Admin() {
                     onClick={() => setCode(randomCode())}
                     className="px-3 py-2 rounded-lg bg-black/5 text-xs font-semibold shrink-0"
                   >
-                    🎲 Generar
+                    Generar
                   </button>
                 </div>
                 <div className="grid grid-cols-3 gap-3">
@@ -418,16 +460,16 @@ export default function Admin() {
 
               <div className="space-y-2 mt-4">
                 {codes.length === 0 ? (
-                  <p className="text-xs text-black/40 text-center py-6">Todavía no has creado códigos.</p>
+                  <p className="text-xs text-black/60 text-center py-6">Todavía no has creado códigos.</p>
                 ) : (
                   codes.map((c) => (
-                    <div key={c.code} className="bg-white rounded-xl shadow-sm p-4 flex items-center justify-between gap-3">
+                    <div key={c.code} className="bg-white rounded-xl border border-black/10 p-4 flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="font-mono font-bold text-sm">{c.code}</p>
                           <span
                             className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${
-                              c.active && c.usedCount < c.maxUses ? 'bg-green-100 text-green-700' : 'bg-black/5 text-black/40'
+                              c.active && c.usedCount < c.maxUses ? 'bg-green-100 text-green-700' : 'bg-black/5 text-black/60'
                             }`}
                           >
                             {!c.active ? 'Inactivo' : c.usedCount >= c.maxUses ? 'Agotado' : 'Activo'}
@@ -436,7 +478,7 @@ export default function Admin() {
                         <p className="text-xs text-black/50 mt-1">
                           Plan {PLAN_FEATURES[c.plan].label} · {c.durationDays} días · usado {c.usedCount}/{c.maxUses}
                         </p>
-                        {c.note && <p className="text-[11px] text-black/30 mt-0.5">{c.note}</p>}
+                        {c.note && <p className="text-[11px] text-black/50 mt-0.5">{c.note}</p>}
                       </div>
                       <div className="flex items-center gap-3 shrink-0 text-xs">
                         <button onClick={() => toggleActive(c)} className="text-bizly-green font-medium">
@@ -453,11 +495,11 @@ export default function Admin() {
             </section>
 
             <section>
-              <h2 className="font-heading text-lg font-semibold mb-1">✅ Activar plan manualmente</h2>
-              <p className="text-xs text-black/40 mb-4">
+              <h2 className="font-heading text-lg font-semibold mb-1">Activar plan manualmente</h2>
+              <p className="text-xs text-black/60 mb-4">
                 Para activar un plan sin aviso de pago. Pega el enlace de la tienda.
               </p>
-              <form onSubmit={handleManualActivate} className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+              <form onSubmit={handleManualActivate} className="bg-white rounded-xl border border-black/10 p-5 space-y-4">
                 <input
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
@@ -495,6 +537,6 @@ export default function Admin() {
           </div>
         )}
       </main>
-    </div>
+    </PanelLayout>
   );
 }

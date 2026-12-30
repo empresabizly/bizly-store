@@ -75,7 +75,7 @@ export default function QuickCouponForm({ businessId }: { businessId: string }) 
         onClick={() => setOpen((o) => !o)}
         className="w-full flex items-center justify-between text-sm font-medium"
       >
-        <span>🎟️ ¿Quieres crear un cupón de descuento también?</span>
+        <span>¿Quieres crear un cupón de descuento también?</span>
         <span className="text-black/40">{open ? '▲' : '▼'}</span>
       </button>
 
@@ -131,7 +131,7 @@ export default function QuickCouponForm({ businessId }: { businessId: string }) 
               {saving ? 'Creando...' : '+ Crear cupón'}
             </button>
             <p className="text-[11px] text-black/30 text-center">
-              Para más opciones (compra mínima, límite de usos, expiración) ve a la pestaña 🎟️ Cupones.
+              Para más opciones (compra mínima, límite de usos, expiración) ve a la pestaña Cupones.
             </p>
           </form>
         </div>

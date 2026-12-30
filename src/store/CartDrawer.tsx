@@ -74,7 +74,7 @@ export default function CartDrawer(p: Props) {
         ) : p.cart.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center px-8 text-center">
             <p className="text-lg font-medium">Tu carrito está vacío</p>
-            <Link to={`${p.base}?ver=todo`} onClick={onClose} className="st-button px-8 py-3.5 mt-6" style={accentStyle}>
+            <Link to={`${p.base}/?ver=todo`} onClick={onClose} className="st-button px-8 py-3.5 mt-6" style={accentStyle}>
               Ver productos
             </Link>
           </div>

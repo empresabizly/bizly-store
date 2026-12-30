@@ -16,7 +16,7 @@ interface Props {
 }
 
 export function categoryLink(base: string, category: string) {
-  return `${base}?categoria=${encodeURIComponent(category)}`;
+  return `${base}/?categoria=${encodeURIComponent(category)}`;
 }
 
 export default function StoreNav({ business, base, categories, allLabel, cartCount, favoriteCount, onCart, onSearch }: Props) {
@@ -54,7 +54,7 @@ export default function StoreNav({ business, base, categories, allLabel, cartCou
           </button>
         </div>
 
-        <Link to={base} className="flex items-center gap-3 min-w-0">
+        <Link to={base || '/'} className="flex items-center gap-3 min-w-0">
           {business.logoUrl && (
             <img src={sized(business.logoUrl, 120)} alt="" className="w-9 h-9 lg:w-11 lg:h-11 rounded-full object-cover shrink-0" />
           )}
@@ -62,7 +62,7 @@ export default function StoreNav({ business, base, categories, allLabel, cartCou
         </Link>
 
         <div className="hidden lg:flex items-center gap-8 text-[15px]">
-          <Link to={`${base}?ver=todo`} className="st-link">
+          <Link to={`${base}/?ver=todo`} className="st-link">
             {allLabel}
           </Link>
           {shown.map((c) => (
@@ -79,7 +79,7 @@ export default function StoreNav({ business, base, categories, allLabel, cartCou
           <button aria-label="Buscar" onClick={() => setSearching((s) => !s)} className={`${iconButton} hidden lg:flex`}>
             <Icon name="search" />
           </button>
-          <Link to={`${base}?ver=favoritos`} aria-label={`Favoritos, ${favoriteCount}`} className={iconButton}>
+          <Link to={`${base}/?ver=favoritos`} aria-label={`Favoritos, ${favoriteCount}`} className={iconButton}>
             <Icon name="heart" filled={favoriteCount > 0} />
           </Link>
           <button aria-label={`Carrito, ${cartCount} productos`} onClick={onCart} className={iconButton}>
@@ -125,9 +125,9 @@ export default function StoreNav({ business, base, categories, allLabel, cartCou
             </button>
             <div className="mt-6 flex flex-col">
               {[
-                { label: allLabel, to: `${base}?ver=todo` },
+                { label: allLabel, to: `${base}/?ver=todo` },
                 ...categories.map((c) => ({ label: c, to: categoryLink(base, c) })),
-                { label: 'Favoritos', to: `${base}?ver=favoritos` },
+                { label: 'Favoritos', to: `${base}/?ver=favoritos` },
               ].map((l) => (
                 <Link key={l.to} to={l.to} onClick={() => setMenu(false)} className="font-heading text-2xl font-semibold py-3 border-b st-line">
                   {l.label}

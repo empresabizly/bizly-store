@@ -5,12 +5,11 @@ import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { Product } from '../types';
 import { getPlanFeatures } from '../config/plans';
-import DashboardNav from '../components/DashboardNav';
-import { storeAddress } from '../utils/whatsapp';
+import PanelLayout from '../components/PanelLayout';
 import { deleteCloudinaryImage } from '../cloudinary/deleteImage';
 
 export default function Dashboard() {
-  const { user, business, logout, loading: authLoading } = useAuth();
+  const { user, business, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
@@ -65,43 +64,20 @@ export default function Dashboard() {
   });
 
   return (
-    <div className="min-h-screen bg-bizly-cream">
-      <header className="bg-white border-b px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="Bizly Store" className="h-6 w-auto opacity-70" />
-          <div>
-            <h1 className="font-heading font-bold">{business.name}</h1>
-            <a
-              href={`/tienda/${business.slug}`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs text-bizly-green"
-            >
-              {storeAddress(business.slug)} ↗
-            </a>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <button onClick={logout} className="text-sm text-black/50">
-            Cerrar sesión
-          </button>
-        </div>
-      </header>
+    <PanelLayout active="productos">
 
-      <DashboardNav active="productos" />
-
-      <main className="max-w-4xl mx-auto px-6 py-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h2 className="font-heading text-lg font-semibold">📦 Productos</h2>
-            <p className="text-xs text-black/40">
+            <h2 className="font-heading text-2xl font-bold">Productos</h2>
+            <p className="text-xs text-black/60">
               {products.length} / {planFeatures.maxProducts === Infinity ? 'ilimitados' : `${planFeatures.maxProducts} (plan ${planFeatures.label})`}
             </p>
           </div>
           <Link
             to="/dashboard/productos/nuevo"
             className={`px-4 py-2 rounded-full text-sm font-medium ${
-              atLimit ? 'bg-black/10 text-black/40 pointer-events-none' : 'bg-bizly-green text-white'
+              atLimit ? 'bg-black/10 text-black/60 pointer-events-none' : 'bg-bizly-green text-white'
             }`}
           >
             + Nuevo producto
@@ -119,9 +95,9 @@ export default function Dashboard() {
         )}
 
         {loadingProducts ? (
-          <p className="text-black/40">Cargando productos...</p>
+          <p className="text-black/60">Cargando productos...</p>
         ) : products.length === 0 ? (
-          <div className="text-center py-16 text-black/40">
+          <div className="text-center py-16 text-black/60">
             <p>Todavía no tienes productos.</p>
             <Link to="/dashboard/productos/nuevo" className="text-bizly-green font-medium">
               Agrega tu primer producto
@@ -158,11 +134,11 @@ export default function Dashboard() {
             </div>
 
             {filteredProducts.length === 0 ? (
-              <p className="text-center text-black/40 py-10">Ningún producto coincide con estos filtros.</p>
+              <p className="text-center text-black/60 py-10">Ningún producto coincide con estos filtros.</p>
             ) : (
               <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
                 {filteredProducts.map((p) => (
-                  <div key={p.id} className="bg-white rounded-xl shadow-sm overflow-hidden">
+                  <div key={p.id} className="bg-white rounded-xl border border-black/10 overflow-hidden">
                     <div className="relative aspect-square bg-black/5 flex items-center justify-center text-black/20 text-xs">
                       {p.imageUrl ? (
                         <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" />
@@ -179,7 +155,7 @@ export default function Dashboard() {
                       <p className="font-medium text-sm truncate">{p.name}</p>
                       <p className="text-bizly-green font-semibold text-sm">${p.price} MXN</p>
                       {p.stock !== undefined && (
-                        <p className="text-xs text-black/40">Stock: {p.stock}</p>
+                        <p className="text-xs text-black/60">Stock: {p.stock}</p>
                       )}
                       <button
                         onClick={() => toggleAvailable(p)}
@@ -205,6 +181,6 @@ export default function Dashboard() {
           </>
         )}
       </main>
-    </div>
+    </PanelLayout>
   );
 }

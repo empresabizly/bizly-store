@@ -179,7 +179,7 @@ export function StoreFooter({
           <p className="font-semibold mb-4">Tienda</p>
           <ul className={column}>
             <li>
-              <Link to={`${base}?ver=todo`} className="st-link">
+              <Link to={`${base}/?ver=todo`} className="st-link">
                 {allLabel}
               </Link>
             </li>

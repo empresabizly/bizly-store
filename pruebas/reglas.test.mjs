@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { arrayUnion, addDoc, collection, deleteDoc, doc, getDoc, getDocs, increment, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { arrayUnion, addDoc, collection, deleteDoc, doc, getDoc, getDocs, increment, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
 
 const DAY = 86400000;
 let env;
@@ -35,6 +35,19 @@ test('crear negocio: solo en plan gratis y a tu nombre', async () => {
   await assertFails(setDoc(doc(as('caro'), 'businesses/nube2'), shop('nube2', 'caro', { plan: 'negocio' })));
   await assertFails(setDoc(doc(as('caro'), 'businesses/nube3'), shop('nube3', 'ana')));
   await assertFails(setDoc(doc(as('caro'), 'businesses/luna'), shop('luna', 'caro')));
+});
+
+test('enlace y dominio: nombres reservados no, y solo el administrador conecta dominios', async () => {
+  for (const bad of ['dashboard', 'login', 'Nube', 'a', 'con espacio'])
+    await assertFails(setDoc(doc(as('caro'), 'businesses', bad), shop(bad, 'caro')));
+  await assertFails(setDoc(doc(as('caro'), 'businesses/nube'), shop('nube', 'caro', { customDomain: 'www.banco.com' })));
+  await assertFails(setDoc(doc(as('caro'), 'businesses/nube'), { ...shop('nube', 'caro'), slug: 'luna' }));
+  const luna = doc(as('ana'), 'businesses/luna');
+  await assertSucceeds(updateDoc(luna, { domainRequest: 'www.luna.com' }));
+  await assertFails(updateDoc(luna, { customDomain: 'www.luna.com' }));
+  await assertFails(updateDoc(luna, { slug: 'sol' }));
+  await assertSucceeds(updateDoc(doc(as('jefe'), 'businesses/luna'), { customDomain: 'www.luna.com', domainRequest: null }));
+  await assertSucceeds(getDocs(query(collection(guest(), 'businesses'), where('customDomain', '==', 'www.luna.com'))));
 });
 
 test('el dueño guarda su diseño, pero no puede regalarse un plan', async () => {

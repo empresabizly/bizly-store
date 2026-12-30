@@ -1,5 +1,5 @@
 import { CSSProperties, useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { collection, query, where, getDocs, addDoc, doc, updateDoc, increment } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { getBusinessBySlug } from '../context/AuthContext';
@@ -27,17 +27,16 @@ function keyOf(i: { product: { id: string }; options?: Record<string, string> })
 }
 
 /**
- * Tienda pública. Una sola ruta (/tienda/:slug/*) con tres vistas:
+ * Tienda pública. Vive en /mi-tienda, en /tienda/mi-tienda (enlace anterior) o en
+ * la raíz de un dominio propio (base vacía). Tiene tres vistas:
  *   inicio · listado (?ver= ?categoria= ?buscar=) · producto (/producto/:id)
  * Así el carrito y los productos cargados se conservan al navegar.
  */
-export default function Store() {
-  const routeParams = useParams();
-  const slug = routeParams.slug;
-  const productId = /^producto\/([^/]+)/.exec(routeParams['*'] || '')?.[1];
+export default function Store({ slug, base }: { slug: string; base: string }) {
+  const { pathname } = useLocation();
+  const productId = /^\/producto\/([^/]+)/.exec(pathname.slice(base.length))?.[1];
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const base = `/tienda/${slug}`;
 
   // Vista previa del estudio de diseño: la tienda real, dentro de un marco, que
   // recibe los cambios sin guardar. Solo acepta mensajes de este mismo sitio.
@@ -136,8 +135,8 @@ export default function Store() {
   // Hace la tienda instalable con el nombre/logo/color de ESTE negocio.
   useEffect(() => {
     if (!savedBusiness || isPreview) return;
-    return applyStorePwa(savedBusiness);
-  }, [savedBusiness, isPreview]);
+    return applyStorePwa(savedBusiness, base);
+  }, [savedBusiness, isPreview, base]);
 
   useEffect(() => {
     if (!isPreview) return;
@@ -436,7 +435,7 @@ export default function Store() {
         theme={theme}
         layout={design.header || 'tarjeta'}
         ctaLabel={isFood ? 'Ver menú' : engine.key === 'business' ? 'Ver catálogo' : 'Comprar ahora'}
-        ctaTo={`${base}?ver=todo`}
+        ctaTo={`${base}/?ver=todo`}
       />
       {products.length === 0 ? (
         <p className="st-wrap py-24 text-center text-lg st-muted">{engine.emptyStateLabel}</p>
@@ -450,14 +449,14 @@ export default function Store() {
           {sections.map((key) => {
             if (key === 'nuevos_lanzamientos' && products.length >= 8) {
               return (
-                <Section key={key} title={engine.newArrivalsLabel} theme={theme} more={{ label: 'Ver todo', to: `${base}?ver=nuevo` }}>
+                <Section key={key} title={engine.newArrivalsLabel} theme={theme} more={{ label: 'Ver todo', to: `${base}/?ver=nuevo` }}>
                   {grid(newest)}
                 </Section>
               );
             }
             if (key === 'promociones' && enough && promos.length > 0) {
               return (
-                <Section key={key} title="Ofertas" theme={theme} more={{ label: 'Ver todo', to: `${base}?ver=ofertas` }}>
+                <Section key={key} title="Ofertas" theme={theme} more={{ label: 'Ver todo', to: `${base}/?ver=ofertas` }}>
                   {grid(promos.slice(0, 4))}
                 </Section>
               );
@@ -475,7 +474,7 @@ export default function Store() {
                   {catalog(results.slice(0, limit))}
                   {results.length > limit && (
                     <div className="text-center mt-12">
-                      <Link to={`${base}?ver=todo`} className="st-button st-button-outline px-10 py-3.5">
+                      <Link to={`${base}/?ver=todo`} className="st-button st-button-outline px-10 py-3.5">
                         Ver los {results.length} productos
                       </Link>
                     </div>
@@ -487,7 +486,7 @@ export default function Store() {
           })}
         </>
       )}
-      {bannerHasContent(design) && <StoreBanner banner={design.banner!} to={`${base}?ver=todo`} theme={theme} />}
+      {bannerHasContent(design) && <StoreBanner banner={design.banner!} to={`${base}/?ver=todo`} theme={theme} />}
       {business.aboutText && <About business={business} image={design.gallery?.[0]?.url} theme={theme} />}
       {!!design.gallery?.length && (
         <Section title="Conócenos" theme={theme}>
@@ -508,8 +507,8 @@ export default function Store() {
       <h1 className={`text-4xl lg:text-6xl leading-tight text-balance ${theme.headingWeightClass}`}>{listingTitle}</h1>
       {categories.length > 1 && !search && see !== 'favoritos' && (
         <div className="flex gap-2 overflow-x-auto no-scrollbar mt-7 -mx-5 px-5 sm:mx-0 sm:px-0">
-          {[{ label: 'Todo', to: `${base}?ver=todo`, on: !activeCategory }].concat(
-            categories.map((c) => ({ label: c, to: `${base}?categoria=${encodeURIComponent(c)}`, on: activeCategory === c }))
+          {[{ label: 'Todo', to: `${base}/?ver=todo`, on: !activeCategory }].concat(
+            categories.map((c) => ({ label: c, to: `${base}/?categoria=${encodeURIComponent(c)}`, on: activeCategory === c }))
           ).map((c) => (
             <Link
               key={c.to}
@@ -554,7 +553,7 @@ export default function Store() {
               ? 'No encontramos nada con esa búsqueda. Prueba con otra palabra.'
               : 'No hay productos aquí por ahora.'}
           </p>
-          <Link to={`${base}?ver=todo`} className="st-button px-8 py-3.5 mt-7" style={accentStyle}>
+          <Link to={`${base}/?ver=todo`} className="st-button px-8 py-3.5 mt-7" style={accentStyle}>
             Ver todos los productos
           </Link>
         </div>
@@ -595,7 +594,7 @@ export default function Store() {
   ) : (
     <div className="st-wrap py-28 text-center">
       <h1 className="text-3xl font-bold">Este producto ya no está disponible</h1>
-      <Link to={`${base}?ver=todo`} className="st-button px-8 py-3.5 mt-7" style={accentStyle}>
+      <Link to={`${base}/?ver=todo`} className="st-button px-8 py-3.5 mt-7" style={accentStyle}>
         Ver todos los productos
       </Link>
     </div>
@@ -626,7 +625,7 @@ export default function Store() {
         cartCount={cartCount}
         favoriteCount={favorites.length}
         onCart={() => setCartOpen(true)}
-        onSearch={(text) => navigate(`${base}?buscar=${encodeURIComponent(text)}`)}
+        onSearch={(text) => navigate(`${base}/?buscar=${encodeURIComponent(text)}`)}
       />
 
       <main>{productId ? detail : listing ? list : home}</main>

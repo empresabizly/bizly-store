@@ -3,13 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { collection, query, where, getDocs, doc, setDoc, deleteDoc, updateDoc, deleteField } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import DashboardNav from '../components/DashboardNav';
+import PanelLayout from '../components/PanelLayout';
 import { Category, Product } from '../types';
 import { validateImageFile, validateImageLoads, uploadToCloudinary, CloudinaryUploadResult } from '../cloudinary/upload';
 import { deleteCloudinaryImage } from '../cloudinary/deleteImage';
 
 export default function Categories() {
-  const { user, business, logout, loading: authLoading } = useAuth();
+  const { user, business, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
@@ -97,25 +97,17 @@ export default function Categories() {
   }
 
   return (
-    <div className="min-h-screen bg-bizly-cream">
-      <header className="bg-white border-b px-6 py-4 flex items-center justify-between">
-        <h1 className="font-heading font-bold">{business.name}</h1>
-        <button onClick={logout} className="text-sm text-black/50">
-          Cerrar sesión
-        </button>
-      </header>
+    <PanelLayout active="categorias">
 
-      <DashboardNav active="categorias" />
-
-      <main className="max-w-4xl mx-auto px-6 py-8">
-        <h2 className="font-heading text-lg font-semibold mb-1">Categorías</h2>
-        <p className="text-xs text-black/40 mb-6">
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8">
+        <h2 className="font-heading text-2xl font-bold mb-1">Categorías</h2>
+        <p className="text-xs text-black/60 mb-6">
           Crea las categorías de tu negocio (ej. Perfumes, Celulares, Relojes) con su propio
           ícono. Al crear o editar un producto, elige una de estas categorías — así se
           mantienen consistentes y aparecen bien organizadas en tu tienda pública.
         </p>
 
-        <div className="bg-white rounded-xl shadow-sm p-5 mb-6">
+        <div className="bg-white rounded-xl border border-black/10 p-5 mb-6">
           <h3 className="text-sm font-semibold mb-3">Nueva categoría</h3>
           <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
             <div className="flex-1">
@@ -138,9 +130,9 @@ export default function Categories() {
         </div>
 
         {loadingCategories ? (
-          <p className="text-black/40">Cargando categorías...</p>
+          <p className="text-black/60">Cargando categorías...</p>
         ) : categories.length === 0 ? (
-          <p className="text-center text-black/40 py-10">
+          <p className="text-center text-black/60 py-10">
             Todavía no tienes categorías. Crea la primera arriba.
           </p>
         ) : (
@@ -162,7 +154,7 @@ export default function Categories() {
           </div>
         )}
       </main>
-    </div>
+    </PanelLayout>
   );
 }
 
@@ -222,11 +214,11 @@ function CategoryRow({
   const productCount = products.filter((p) => p.category === category.name).length;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+    <div className="bg-white rounded-xl border border-black/10 overflow-hidden">
       <div className="p-4 flex items-center gap-4">
         <div className="relative w-14 h-14 rounded-full bg-black/5 overflow-hidden shrink-0 flex items-center justify-center text-black/20 text-[10px]">
           {uploading ? (
-            <span className="text-[9px] text-black/40">Subiendo...</span>
+            <span className="text-[9px] text-black/60">Subiendo...</span>
           ) : category.imageUrl ? (
             <img src={category.imageUrl} alt={category.name} className="w-full h-full object-cover" />
           ) : (
@@ -235,18 +227,18 @@ function CategoryRow({
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-medium truncate">{category.name}</p>
-          <p className="text-xs text-black/40">{productCount} producto{productCount !== 1 ? 's' : ''}</p>
+          <p className="text-xs text-black/60">{productCount} producto{productCount !== 1 ? 's' : ''}</p>
           <div className="flex gap-3 mt-1 text-xs">
             <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileSelect} className="hidden" id={`cat-file-${category.id}`} />
             <label htmlFor={`cat-file-${category.id}`} className="text-bizly-green font-medium cursor-pointer">
               {category.imageUrl ? 'Cambiar ícono' : 'Subir ícono'}
             </label>
             {category.imageUrl && (
-              <button onClick={onRemoved} className="text-black/40 font-medium">
+              <button onClick={onRemoved} className="text-black/60 font-medium">
                 Quitar ícono
               </button>
             )}
-            <button onClick={onToggleExpanded} className="text-black/40 font-medium">
+            <button onClick={onToggleExpanded} className="text-black/60 font-medium">
               {expanded ? 'Ocultar productos' : 'Gestionar productos'}
             </button>
           </div>
@@ -260,7 +252,7 @@ function CategoryRow({
       {expanded && (
         <div className="border-t bg-black/[0.02] px-4 py-3">
           {products.length === 0 ? (
-            <p className="text-xs text-black/40 py-2">
+            <p className="text-xs text-black/60 py-2">
               Todavía no tienes productos. Créalos primero desde la pestaña Productos.
             </p>
           ) : (
@@ -276,7 +268,7 @@ function CategoryRow({
                     />
                     <span className="flex-1 truncate">{p.name}</span>
                     {p.category && p.category !== category.name && (
-                      <span className="text-[10px] text-black/30 shrink-0">en "{p.category}"</span>
+                      <span className="text-[10px] text-black/50 shrink-0">en "{p.category}"</span>
                     )}
                   </label>
                 );

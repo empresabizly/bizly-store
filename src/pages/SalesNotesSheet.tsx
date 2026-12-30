@@ -26,7 +26,7 @@ export default function SalesNotesSheet() {
           onClick={() => window.print()}
           className="px-5 py-2 rounded-full bg-bizly-green text-white text-sm font-semibold"
         >
-          🖨️ Imprimir / Guardar como PDF
+          Imprimir / Guardar como PDF
         </button>
       </div>
 

@@ -3,13 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import DashboardNav from '../components/DashboardNav';
+import PanelLayout from '../components/PanelLayout';
 import TrialButton from '../components/TrialButton';
 import CustomDesignCard from '../components/CustomDesignCard';
 import { Business, PaymentRequest } from '../types';
 import { PAID_PLANS, PLAN_FEATURES, canStartTrial, getEffectivePlan } from '../config/plans';
 import { usePaymentConfig } from '../utils/paymentConfig';
-import { openWhatsApp, storeAddress } from '../utils/whatsapp';
+import { openWhatsApp } from '../utils/whatsapp';
+import { storeUrl } from '../config/site';
 
 export default function Plans() {
   const { business, loading } = useAuth();
@@ -34,7 +35,7 @@ export default function Plans() {
   }, [business]);
 
   if (!business) {
-    return <div className="min-h-screen flex items-center justify-center text-black/40">Cargando...</div>;
+    return <div className="min-h-screen flex items-center justify-center text-black/60">Cargando...</div>;
   }
 
   const current = getEffectivePlan(business);
@@ -70,7 +71,7 @@ export default function Plans() {
         [
           `Hola, ya pagué mi plan ${PLAN_FEATURES[plan].label} de Bizly Store.`,
           `Negocio: ${business.name}`,
-          `Tienda: ${storeAddress(business.slug)}`,
+          `Tienda: ${storeUrl(business)}`,
           `Meses: ${months}`,
           `Total: $${amount} MXN`,
           'Aquí va mi comprobante:',
@@ -90,13 +91,9 @@ export default function Plans() {
   }
 
   return (
-    <div className="min-h-screen bg-bizly-cream">
-      <header className="bg-white border-b px-6 py-4">
-        <h1 className="font-heading font-bold">{business.name}</h1>
-      </header>
-      <DashboardNav active="plan" />
+    <PanelLayout active="plan">
 
-      <main className="max-w-4xl mx-auto px-6 py-8 space-y-6">
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8 space-y-6">
         <div>
           <h2 className="font-heading text-2xl font-bold">Elige tu plan</h2>
           <p className="text-sm text-black/60 mt-1">
@@ -116,7 +113,7 @@ export default function Plans() {
         )}
 
         {canStartTrial(business) && (
-          <div className="bg-white rounded-xl shadow-sm p-6 sm:flex items-center justify-between gap-6">
+          <div className="bg-white rounded-xl border border-black/10 p-6 sm:flex items-center justify-between gap-6">
             <div className="mb-4 sm:mb-0">
               <p className="font-heading font-semibold">Prueba el plan Emprendedor</p>
               <p className="text-sm text-black/60 mt-1">
@@ -169,7 +166,7 @@ export default function Plans() {
         </div>
 
         {plan && (
-          <section id="pago" className="bg-white rounded-xl shadow-sm p-6 scroll-mt-4">
+          <section id="pago" className="bg-white rounded-xl border border-black/10 p-6 scroll-mt-4">
             <h3 className="font-heading font-semibold">Pagar plan {PLAN_FEATURES[plan].label}</h3>
             <div className="flex gap-2 mt-4">
               {[1, 3, 6, 12].map((m) => (
@@ -268,6 +265,6 @@ export default function Plans() {
           </Link>
         </p>
       </main>
-    </div>
+    </PanelLayout>
   );
 }

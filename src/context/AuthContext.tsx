@@ -89,3 +89,9 @@ export async function getBusinessBySlug(slug: string): Promise<Business | null> 
   const snap = await getDoc(ref);
   return snap.exists() ? (snap.data() as Business) : null;
 }
+
+/** Tienda conectada a un dominio propio, o null si ese dominio no es de ninguna. */
+export async function getSlugByDomain(host: string): Promise<string | null> {
+  const snap = await getDocs(query(collection(db, 'businesses'), where('customDomain', '==', host)));
+  return snap.empty ? null : (snap.docs[0].data() as Business).slug;
+}

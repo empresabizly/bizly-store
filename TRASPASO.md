@@ -11,7 +11,10 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
 - `src/config/plans.ts`: precios, límites, días de prueba y lo que promete cada plan.
 - `src/config/design.ts`: los 8 diseños, letras, fondos, encabezados y qué plan pide cada opción.
 - `src/pages/Store.tsx` y `src/store/`: la tienda pública (menú, portada, colecciones, producto, carrito, pie).
-- `functions/tienda/`: foto y nombre de la tienda al compartir el enlace por WhatsApp (solo en Cloudflare).
+- `functions/[[path]].js` y `functions/_tienda.js`: foto y nombre de la tienda al compartir el enlace por WhatsApp (solo en Cloudflare).
+- `src/config/site.ts`: enlaces de las tiendas, palabras reservadas y dominios de la plataforma.
+- `src/components/PanelLayout.tsx`: marco del panel del dueño (menú lateral).
+- `src/pages/StoreLink.tsx`: enlace, código QR y dominio propio.
 - `src/pages/DesignStudio.tsx`: estudio de diseño con vista previa en vivo.
 - `src/pages/Plans.tsx`: elegir plan, pagar y mandar comprobante.
 - `src/pages/Admin.tsx`: pagos por revisar, datos de cobro, códigos y activación manual.
@@ -25,6 +28,12 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
 - El pago es manual: el cliente paga, manda comprobante y el administrador activa. Los datos de cobro se escriben en el
   panel de administrador, nunca en el código (este repositorio es público).
 - Al vencer un plan la tienda vuelve a Gratis; el diseño guardado no se borra y regresa al renovar.
+
+## Enlaces y dominios
+- Enlace corto: `dominio/mi-tienda` (el anterior `/tienda/mi-tienda` sigue funcionando). No se cambia después de crearlo.
+- Dominio propio (plan Negocio): el dueño lo escribe en "Enlace y dominio" y agrega un CNAME; el administrador lo da de
+  alta en Cloudflare → Pages → Custom domains y luego toca "conectar" en su panel. Solo con `www` u otro prefijo.
+- Si se compra un dominio para la plataforma, agregarlo a `PLATFORM` en `src/config/site.ts` y `functions/_tienda.js`.
 
 ## Publicar en Cloudflare Pages
 1. Workers & Pages → Create → Pages → Connect to Git → `empresabizly/bizly-store`.
@@ -41,7 +50,7 @@ con ese código como ID y un campo `activo` = true.
 La tienda pública debe verse como una tienda en línea profesional (tipo Shopify o Wix), nunca como catálogo genérico: la foto
 manda, sin emojis en la interfaz, sin tarjetas con sombra.
 No inventar reseñas, estrellas, "envío gratis" ni nada que no se pueda garantizar. Diseño profesional, sin tarjetas de
-"confianza". No prometer en los planes funciones que no existen (por eso se quitó "dominio propio").
+"confianza". No prometer en los planes funciones que no existen.
 
 ## Después del lanzamiento
-Cobro automático, dominio propio por negocio, precio o inventario distinto por talla, login con Google, exportar pedidos.
+Cobro automático, conexión automática de dominios, precio o inventario distinto por talla, login con Google, exportar pedidos.
