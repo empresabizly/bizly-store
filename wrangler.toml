@@ -1,0 +1,5 @@
+# Configuración de Cloudflare Pages. Tiene prioridad sobre lo que se escriba en
+# el panel, así que la carpeta de salida siempre es la correcta.
+name = "bizly-store"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-10-01"

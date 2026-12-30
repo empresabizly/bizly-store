@@ -12,6 +12,15 @@ jobs:
         with: { node-version: 20 }
       - run: npm install --no-audit --no-fund
       - run: npm run build
+      # Lo mismo que hace Cloudflare al publicar: empaquetar la carpeta functions/.
+      - name: Funciones de Cloudflare
+        run: |
+          if ! npx --yes wrangler@4 pages functions build --outdir /tmp/funciones > /tmp/salida.txt 2>&1; then
+            cat /tmp/salida.txt
+            echo "::error::$(tail -n 25 /tmp/salida.txt | tr '\n' ' ' | cut -c1-1500)"
+            exit 1
+          fi
+          cat /tmp/salida.txt
   reglas:
     runs-on: ubuntu-latest
     steps:
