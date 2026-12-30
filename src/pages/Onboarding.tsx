@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
+import { storeAddress, waNumber } from '../utils/whatsapp';
 import { BUSINESS_CATEGORIES, Business } from '../types';
 
 function slugify(text: string) {
@@ -34,7 +35,15 @@ export default function Onboarding() {
     setLoading(true);
 
     try {
-      const slug = slugify(name);
+      const slug = slugify(name).slice(0, 60);
+      if (!slug) {
+        setError('Usa letras o números en el nombre de tu negocio.');
+        return;
+      }
+      if (waNumber(whatsapp).length < 11) {
+        setError('Revisa tu WhatsApp: deben ser 10 dígitos.');
+        return;
+      }
       const business: Business = {
         id: slug,
         ownerId: user.uid,
@@ -42,7 +51,7 @@ export default function Onboarding() {
         slug,
         category,
         description,
-        whatsapp,
+        whatsapp: waNumber(whatsapp),
         location,
         theme: 'minimalista',
         plan: 'gratis',
@@ -77,7 +86,7 @@ export default function Onboarding() {
             />
             {name && (
               <p className="text-xs text-black/40 mt-1">
-                Tu tienda estará en: bizly.store/{slugify(name)}
+                Tu tienda estará en: {storeAddress(slugify(name))}
               </p>
             )}
           </div>
@@ -109,12 +118,12 @@ export default function Onboarding() {
           </div>
 
           <div>
-            <label className="text-sm font-medium">WhatsApp (con código de país)</label>
+            <label className="text-sm font-medium">WhatsApp (10 dígitos)</label>
             <input
               className="w-full mt-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-bizly-green"
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
-              placeholder="523312345678"
+              placeholder="33 1234 5678"
               required
             />
           </div>

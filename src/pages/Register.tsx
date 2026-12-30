@@ -77,6 +77,18 @@ export default function Register() {
           </button>
         </form>
 
+        <p className="text-center text-xs mt-4 text-black/50">
+          Al crear tu cuenta aceptas los{' '}
+          <Link to="/terminos" className="underline">
+            términos
+          </Link>{' '}
+          y el{' '}
+          <Link to="/privacidad" className="underline">
+            aviso de privacidad
+          </Link>
+          .
+        </p>
+
         <p className="text-center text-sm mt-6 text-black/60">
           ¿Ya tienes cuenta?{' '}
           <Link to="/login" className="text-bizly-green font-medium">

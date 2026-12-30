@@ -463,6 +463,72 @@ Nueva tarjeta en Resumen del dashboard: **"🔗 Comparte tu tienda"**, con:
 - Si tu navegador lo soporta (celulares principalmente), un botón **"📤 Más opciones"** que abre el menú nativo de compartir del sistema (Instagram, Telegram, SMS, etc.)
 - Botón **"👁️ Ver mi tienda"** para abrirla en una pestaña nueva
 
+## Más variedad visual: 3 temas (nuevo)
+
+En **Configuración → Diseño**, debajo del selector de plantilla, hay un
+selector nuevo: **"Estilo visual"**, con 3 opciones que funcionan con
+cualquiera de las 4 plantillas (Fashion/Food/Restaurante/Business):
+
+- **Minimalista** — el estilo de siempre: limpio, bordes suaves, espacios amplios.
+- **Audaz** — tipografía más grande y gruesa, esquinas muy redondeadas,
+  sombras marcadas. Para marcas jóvenes, de comida, o que quieren destacar.
+- **Elegante** — más refinado y espacioso, esquinas rectas/sutiles, tipografía
+  con más espaciado entre letras. Para marcas premium o boutique.
+
+La diferencia es real y visible: cambia el logo (redondo vs. cuadrado con
+esquinas), el tamaño del nombre del negocio, las esquinas de las tarjetas de
+producto, el grosor de las sombras, y los botones. La **plantilla** (motor)
+sigue decidiendo la estructura (cómo se arma cada tarjeta, qué dice cada
+botón); el **tema** decide el acabado visual — son independientes, así que
+un negocio de comida puede verse "Elegante" en vez del estilo típico
+llamativo, por ejemplo.
+
+## Tienda instalable como app (PWA) (nuevo)
+
+Cada tienda pública ahora se puede instalar en el celular del cliente **con el
+nombre, logo y color de ESE negocio** (no el de Bizly Store):
+
+- **Android (Chrome):** aparece un banner "Instala [negocio] en tu celular" con
+  botón "Instalar app". También se puede desde el menú ⋮ → Instalar app.
+- **iPhone/iPad (Safari):** Apple no permite un botón automático, así que el
+  banner muestra los 4 pasos (Compartir → Agregar a pantalla de inicio).
+- El banner no aparece si ya está instalada, y si lo cierran no vuelve a salir.
+- No usa caché a propósito: el cliente siempre ve precios y catálogo al día.
+- Sin cuotas de Google Play ni App Store; se actualiza sola al subir cambios.
+
+Nota: el manifest de cada tienda se genera en el navegador con el logo del
+negocio (Cloudinary lo redimensiona solo). Si un negocio no tiene logo, usa el
+ícono genérico de Bizly Store.
+
+## Códigos de acceso premium y panel de administrador (nuevo)
+
+Para que tú o tus amigos prueben un plan de paga por 15 días, 1 mes, etc.:
+
+- **Quien recibe el código:** va a Configuración → Plan → "🎁 ¿Tienes un código de acceso?",
+  lo escribe y toca Canjear. Su plan sube automáticamente y **vuelve a Gratis solo**
+  cuando vence (muestra "Vence el ..." en la misma pestaña).
+- **Tú (administrador):** en Configuración → Plan aparece "🛠️ Panel de administrador" con:
+  - **Códigos de acceso:** creas el código (o 🎲 Generar uno), eliges plan, días y
+    cuántas personas lo pueden usar; puedes desactivarlo o borrarlo.
+  - **Activar plan manualmente:** cuando alguien te pague por transferencia/OXXO,
+    escribes el enlace de su tienda y le activas el plan por 15 días, 1 mes, 3 meses o 1 año.
+- **Seguridad:** las reglas de Firestore impiden que un dueño se cambie el plan por su
+  cuenta. Solo cambia con un código válido (activo, con usos disponibles, una vez por
+  negocio) o si lo activa un administrador.
+
+### Activarte como administrador (una sola vez)
+1. Entra a tu panel con tu cuenta → Configuración → Plan → "Panel de administrador".
+   Te mostrará un código largo (tu ID de usuario). Cópialo.
+2. Firebase Console (**proyecto bizly-store**) → Firestore → "Iniciar colección" →
+   ID de colección: `admins` → ID del documento: el código que copiaste →
+   agrega cualquier campo (ej. `activo` = true) → Guardar.
+3. Recarga el panel de administrador.
+
+### Importante
+Mientras `ENFORCE_PLAN_LIMITS = false` (en `src/config/plans.ts`) todas las funciones
+están desbloqueadas para todos, así que los códigos solo cambian la etiqueta del plan.
+Para que un plan premium realmente desbloquee/bloquee funciones, cámbialo a `true`.
+
 ## Qué incluye este MVP
 
 - Registro / login (Firebase Auth)

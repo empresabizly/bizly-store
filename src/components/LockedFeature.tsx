@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 interface LockedFeatureProps {
   requiredPlanLabel: string;
   message?: string;
@@ -5,8 +7,8 @@ interface LockedFeatureProps {
 
 /**
  * Se muestra en lugar de una función cuando el plan actual del negocio
- * no la incluye todavía. No hay cobro real implementado — esto es un
- * aviso informativo que indica qué plan la desbloquearía.
+ * no la incluye todavía. Lleva a la
+ * página de planes.
  */
 export default function LockedFeature({ requiredPlanLabel, message }: LockedFeatureProps) {
   return (
@@ -17,6 +19,9 @@ export default function LockedFeature({ requiredPlanLabel, message }: LockedFeat
       <p className="text-xs text-black/40 mt-1">
         Disponible desde el plan <span className="font-semibold">{requiredPlanLabel}</span>.
       </p>
+      <Link to="/dashboard/plan" className="inline-block mt-3 text-sm font-semibold text-bizly-green">
+        Ver planes
+      </Link>
     </div>
   );
 }

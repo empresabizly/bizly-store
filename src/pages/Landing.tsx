@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { PLAN_FEATURES, PLAN_ORDER, TRIAL_DAYS } from '../config/plans';
 
 export default function Landing() {
   return (
@@ -38,7 +39,7 @@ export default function Landing() {
         <div className="grid md:grid-cols-3 gap-8 text-center">
           {[
             { step: '1', title: 'Crea tu negocio', desc: 'Nombre, categoría, logo y WhatsApp en un solo paso.' },
-            { step: '2', title: 'Elige tu diseño', desc: 'Un tema profesional listo para usar, sin diseñador.' },
+            { step: '2', title: 'Elige tu diseño', desc: 'Escoge un diseño listo y cámbialo a tu gusto, viendo cómo queda.' },
             { step: '3', title: 'Comparte y vende', desc: 'Sube tus productos y comparte tu enlace con tus clientes.' },
           ].map((s) => (
             <div key={s.step} className="p-6 rounded-2xl bg-white shadow-sm">
@@ -56,29 +57,38 @@ export default function Landing() {
       <section className="bg-white py-16">
         <div className="max-w-5xl mx-auto px-6">
           <h2 className="text-center font-heading text-2xl font-semibold mb-10">Planes</h2>
-          <div className="grid md:grid-cols-4 gap-6">
-            {[
-              { name: 'Gratis', price: '$0', items: ['Tienda básica', 'Hasta 10 productos', 'Marca Bizly'] },
-              { name: 'Básico', price: '$49/mes', items: ['Hasta 50 productos', 'Personalización básica', 'WhatsApp'] },
-              { name: 'Emprendedor', price: '$129/mes', items: ['Productos ilimitados', 'Más temas', 'Sin marca Bizly'] },
-              { name: 'Negocio', price: '$299/mes', items: ['Dominio propio', 'Inventario', 'Soporte prioritario'] },
-            ].map((p) => (
-              <div key={p.name} className="border rounded-2xl p-6">
-                <h3 className="font-heading font-semibold">{p.name}</h3>
-                <p className="text-2xl font-bold mt-2">{p.price}</p>
-                <ul className="mt-4 space-y-2 text-sm text-black/60">
-                  {p.items.map((i) => (
-                    <li key={i}>• {i}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {PLAN_ORDER.map((key) => {
+              const p = PLAN_FEATURES[key];
+              return (
+                <div key={key} className="border rounded-2xl p-6">
+                  <h3 className="font-heading font-semibold">{p.label}</h3>
+                  <p className="mt-2">
+                    <span className="text-3xl font-bold">${p.monthlyPrice}</span>
+                    <span className="text-sm text-black/50">{p.monthlyPrice ? ' MXN al mes' : ' MXN'}</span>
+                  </p>
+                  <ul className="mt-4 space-y-2 text-sm text-black/60">
+                    {p.bullets.map((i) => (
+                      <li key={i}>{i}</li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
           </div>
+          <p className="text-center text-sm text-black/60 mt-8">
+            Todas las tiendas pueden probar el plan Emprendedor {TRIAL_DAYS} días gratis, sin tarjeta.
+          </p>
         </div>
       </section>
 
       <footer className="text-center py-8 text-sm text-black/50">
         © {new Date().getFullYear()} Bizly Store — un producto de Bizlystudio
+        <div className="flex justify-center gap-5 mt-3">
+          <Link to="/privacidad">Privacidad</Link>
+          <Link to="/terminos">Términos</Link>
+          <Link to="/devoluciones">Devoluciones</Link>
+        </div>
       </footer>
     </div>
   );

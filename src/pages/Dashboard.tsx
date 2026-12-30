@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { Product } from '../types';
 import { getPlanFeatures } from '../config/plans';
 import DashboardNav from '../components/DashboardNav';
+import { storeAddress } from '../utils/whatsapp';
 import { deleteCloudinaryImage } from '../cloudinary/deleteImage';
 
 export default function Dashboard() {
@@ -76,7 +77,7 @@ export default function Dashboard() {
               rel="noreferrer"
               className="text-xs text-bizly-green"
             >
-              bizly.store/{business.slug} ↗
+              {storeAddress(business.slug)} ↗
             </a>
           </div>
         </div>
@@ -109,7 +110,11 @@ export default function Dashboard() {
 
         {atLimit && (
           <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-6">
-            Alcanzaste el límite de {planFeatures.maxProducts} productos del plan {planFeatures.label}. Sube de plan para agregar más.
+            Alcanzaste el límite de {planFeatures.maxProducts} productos del plan {planFeatures.label}. {' '}
+            <Link to="/dashboard/plan" className="font-semibold underline">
+              Sube de plan para agregar más
+            </Link>
+            .
           </p>
         )}
 

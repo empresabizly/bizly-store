@@ -2,3 +2,9 @@
   command = "npm run build"
   publish = "dist"
   functions = "netlify/functions"
+
+# Cloudflare Pages lo hace solo; en Netlify hay que pedirlo.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

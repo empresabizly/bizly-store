@@ -19,3 +19,38 @@ h1, h2, h3, h4 {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ---------- Tienda pública: diseño elegido por cada negocio ----------
+   Las variables las pone Store.tsx con cssVars() de config/design.ts. */
+.store-root {
+  background-color: var(--store-bg);
+  font-family: var(--store-body);
+}
+.store-root h1,
+.store-root h2,
+.store-root h3,
+.store-root .font-heading {
+  font-family: var(--store-heading);
+}
+
+/* Fondos oscuros: se invierten las tarjetas y los grises que usa la tienda. */
+.store-dark { color: #F4F2EE; color-scheme: dark; }
+.store-dark .bg-white,
+.store-dark .bg-white\/90 { background-color: var(--store-card); }
+.store-dark .bg-black\/5,
+.store-dark .bg-black\/\[0\.03\] { background-color: rgb(255 255 255 / 0.08); }
+.store-dark .text-black\/20,
+.store-dark .text-black\/30 { color: rgb(255 255 255 / 0.5); }
+.store-dark .text-black\/40,
+.store-dark .text-black\/45,
+.store-dark .text-black\/50,
+.store-dark .text-black\/55,
+.store-dark .text-black\/60 { color: rgb(255 255 255 / 0.66); }
+.store-dark .text-black\/70 { color: rgb(255 255 255 / 0.85); }
+.store-dark .border-t,
+.store-dark .border-b,
+.store-dark .border { border-color: rgb(255 255 255 / 0.14); }
+.store-dark input,
+.store-dark select { color: inherit; background-color: rgb(255 255 255 / 0.08); }
+.store-dark option { color: #16171B; }
+.store-dark .btn-dark { background-color: #F4F2EE; color: #16171B; }

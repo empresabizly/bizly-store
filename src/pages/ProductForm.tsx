@@ -1,12 +1,13 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { doc, setDoc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, query, where, getDocs, getCountFromServer } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { Product, ProductBadge, PRODUCT_BADGE_LABELS, Category } from '../types';
 import ProductImageUploader from '../components/ProductImageUploader';
 import { CloudinaryUploadResult } from '../cloudinary/upload';
 import { deleteCloudinaryImage } from '../cloudinary/deleteImage';
+import { getPlanFeatures } from '../config/plans';
 import QuickCouponForm from '../components/QuickCouponForm';
 
 export default function ProductForm() {
@@ -28,6 +29,8 @@ export default function ProductForm() {
   const [imageCreatedAt, setImageCreatedAt] = useState<number | undefined>(undefined);
   const [available, setAvailable] = useState(true);
   const [featured, setFeatured] = useState(false);
+  const [createdAt, setCreatedAt] = useState<number | undefined>(undefined);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [businessCategories, setBusinessCategories] = useState<Category[]>([]);
 
@@ -62,6 +65,7 @@ export default function ProductForm() {
         setImageCreatedAt(p.imageCreatedAt);
         setAvailable(p.available);
         setFeatured(p.featured);
+        setCreatedAt(p.createdAt);
       }
     }
     load();
@@ -87,6 +91,7 @@ export default function ProductForm() {
     e.preventDefault();
     if (!business) return;
     setLoading(true);
+    setError('');
 
     const id = isEditing && productId ? productId : `${business.id}-${Date.now()}`;
     const product: Product = {
@@ -98,7 +103,7 @@ export default function ProductForm() {
       category,
       available,
       featured,
-      createdAt: Date.now(),
+      createdAt: createdAt || Date.now(),
       ...(brand ? { brand } : {}),
       ...(model ? { model } : {}),
       ...(badge ? { badge } : {}),
@@ -108,9 +113,24 @@ export default function ProductForm() {
       ...(imageCreatedAt ? { imageCreatedAt } : {}),
     };
 
-    await setDoc(doc(db, 'products', id), product);
-    setLoading(false);
-    navigate('/dashboard/productos');
+    try {
+      if (!isEditing) {
+        const max = getPlanFeatures(business).maxProducts;
+        if (max !== Infinity) {
+          const count = await getCountFromServer(query(collection(db, 'products'), where('businessId', '==', business.id)));
+          if (count.data().count >= max) {
+            setError(`Llegaste al límite de ${max} productos de tu plan. Sube de plan para agregar más.`);
+            setLoading(false);
+            return;
+          }
+        }
+      }
+      await setDoc(doc(db, 'products', id), product);
+      navigate('/dashboard/productos');
+    } catch {
+      setError('No se pudo guardar el producto. Revisa tu internet e intenta de nuevo.');
+      setLoading(false);
+    }
   }
 
   return (
@@ -264,6 +284,17 @@ export default function ProductForm() {
               Producto destacado
             </label>
           </div>
+
+          {error && (
+            <p className="text-sm text-red-600">
+              {error}{' '}
+              {error.includes('plan') && (
+                <Link to="/dashboard/plan" className="underline font-medium">
+                  Ver planes
+                </Link>
+              )}
+            </p>
+          )}
 
           <button
             type="submit"

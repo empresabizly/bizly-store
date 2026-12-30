@@ -4,6 +4,7 @@ import { collection, query, where, onSnapshot, orderBy, doc, updateDoc } from 'f
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import DashboardNav from '../components/DashboardNav';
+import { storeAddress, waLink } from '../utils/whatsapp';
 import { Order, OrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../types';
 import { playNotificationSound, showBrowserNotification } from '../utils/notifications';
 
@@ -87,7 +88,7 @@ export default function Orders() {
             rel="noreferrer"
             className="text-xs text-bizly-green"
           >
-            bizly.store/{business.slug} ↗
+            {storeAddress(business.slug)} ↗
           </a>
         </div>
         <button onClick={logout} className="text-sm text-black/50">
@@ -143,7 +144,7 @@ export default function Orders() {
                     <p className="font-medium">{order.customerName}</p>
                     {order.customerPhone && (
                       <a
-                        href={`https://wa.me/${order.customerPhone.replace(/\D/g, '')}`}
+                        href={waLink(order.customerPhone)}
                         target="_blank"
                         rel="noreferrer"
                         className="text-xs text-bizly-green"

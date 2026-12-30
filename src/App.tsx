@@ -12,9 +12,13 @@ import Orders from './pages/Orders';
 import Categories from './pages/Categories';
 import Stats from './pages/Stats';
 import Coupons from './pages/Coupons';
+import Admin from './pages/Admin';
 import SalesNotesSheet from './pages/SalesNotesSheet';
 import ProductForm from './pages/ProductForm';
 import Store from './pages/Store';
+import DesignStudio from './pages/DesignStudio';
+import Plans from './pages/Plans';
+import { Privacy, Terms, Refunds } from './pages/Legal';
 
 export default function App() {
   return (
@@ -25,6 +29,26 @@ export default function App() {
           <Route path="/registro" element={<Register />} />
           <Route path="/login" element={<Login />} />
           <Route path="/tienda/:slug" element={<Store />} />
+          <Route path="/privacidad" element={<Privacy />} />
+          <Route path="/terminos" element={<Terms />} />
+          <Route path="/devoluciones" element={<Refunds />} />
+
+          <Route
+            path="/dashboard/diseno"
+            element={
+              <ProtectedRoute>
+                <DesignStudio />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/plan"
+            element={
+              <ProtectedRoute>
+                <Plans />
+              </ProtectedRoute>
+            }
+          />
 
           <Route
             path="/onboarding"
@@ -63,6 +87,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <SalesNotesSheet />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/admin"
+            element={
+              <ProtectedRoute>
+                <Admin />
               </ProtectedRoute>
             }
           />
@@ -106,6 +138,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="*" element={<Landing />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

@@ -25,8 +25,46 @@ export interface Business {
   templateEngine?: 'fashion' | 'food' | 'restaurant' | 'business';
   sectionOrder?: string[];
   hiddenSections?: string[];
-  theme: 'minimalista'; // más temas se agregan después
+  theme?: 'minimalista' | 'audaz' | 'elegante';
   plan: 'gratis' | 'basico' | 'emprendedor' | 'negocio';
+  planExpiresAt?: number; // si existe y ya pasó, el negocio vuelve a plan Gratis
+  redeemedCodes?: string[];
+  lastRedeemedCode?: string;
+  trialUsed?: boolean; // ya usó su prueba gratis (no la puede repetir)
+  design?: StoreDesign;
+  createdAt: number;
+}
+
+export interface StoreDesign {
+  font?: 'clasica' | 'editorial' | 'lujo' | 'impacto' | 'dulce' | 'artesanal';
+  background?: 'crema' | 'blanco' | 'arena' | 'rosa' | 'menta' | 'cielo' | 'cacao' | 'noche' | 'propio';
+  customBackground?: string;
+  header?: 'tarjeta' | 'portada' | 'dividido' | 'sencillo';
+  buttons?: 'redondo' | 'suave' | 'recto';
+  photo?: 'cuadrada' | 'vertical' | 'horizontal';
+  announcement?: string;
+  banner?: { title?: string; text?: string; button?: string; imageUrl?: string; imageId?: string };
+  gallery?: { url: string; id: string }[];
+  faq?: { q: string; a: string }[];
+}
+
+// Datos de cobro que el administrador escribe en su panel (config/pagos).
+export interface PaymentConfig {
+  whatsapp?: string;
+  bank?: string;
+  holder?: string;
+  account?: string;
+  instructions?: string;
+  links?: Partial<Record<Business['plan'], string>>; // enlace de cobro por plan (ej. Mercado Pago)
+}
+
+export interface PaymentRequest {
+  businessId: string;
+  businessName: string;
+  ownerId: string;
+  plan: Business['plan'];
+  months: number;
+  amount: number;
   createdAt: number;
 }
 
@@ -144,3 +182,14 @@ export const BUSINESS_CATEGORIES = [
   { value: 'educacion', label: '📚 Educación' },
   { value: 'otros', label: 'Otros' },
 ] as const;
+
+export interface AccessCode {
+  code: string;
+  plan: Business['plan'];
+  durationDays: number;
+  maxUses: number;
+  usedCount: number;
+  active: boolean;
+  note?: string;
+  createdAt: number;
+}

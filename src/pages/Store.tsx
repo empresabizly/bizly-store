@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { collection, query, where, getDocs, addDoc, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { getBusinessBySlug } from '../context/AuthContext';
@@ -14,14 +14,29 @@ import {
   Coupon,
 } from '../types';
 import { getPlanFeatures } from '../config/plans';
-import { getStoreEngine, getSectionOrder } from '../config/storeTemplates';
+import { getStoreEngine, getSectionOrder, getStoreTheme } from '../config/storeTemplates';
+import { applyStorePwa } from '../utils/storePwa';
+import InstallBanner from '../components/InstallBanner';
+import StoreHeader from '../components/StoreHeader';
+import { StoreBanner, StoreGallery, StoreFaq } from '../components/StoreExtras';
+import { allowedDesign, bannerHasContent, BUTTONS, PHOTOS, cssVars, backgroundColor, isDark, loadFont } from '../config/design';
+import { waLink, openWhatsApp } from '../utils/whatsapp';
 import { useFavorites } from '../utils/useFavorites';
 
 type SortOption = 'relevancia' | 'precio_asc' | 'precio_desc' | 'nuevo';
 
 export default function Store() {
   const { slug } = useParams();
-  const [business, setBusiness] = useState<Business | null>(null);
+  const [params] = useSearchParams();
+  // Vista previa del estudio de diseño: la tienda real, dentro de un marco, que
+  // recibe los cambios sin guardar. Solo acepta mensajes de este mismo sitio.
+  const isPreview = params.get('preview') === '1' && window.parent !== window;
+  const [draft, setDraft] = useState<Partial<Business> | null>(null);
+  const [savedBusiness, setBusiness] = useState<Business | null>(null);
+  const business = useMemo(
+    () => (savedBusiness && draft ? { ...savedBusiness, ...draft } : savedBusiness),
+    [savedBusiness, draft]
+  );
   const [products, setProducts] = useState<Product[]>([]);
   const [businessCategories, setBusinessCategories] = useState<Category[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -56,21 +71,55 @@ export default function Store() {
         const catSnap = await getDocs(catQ);
         setBusinessCategories(catSnap.docs.map((d) => d.data() as Category));
 
-        // Registro de visita, silencioso (si falla, no afecta la experiencia del cliente).
-        addDoc(collection(db, 'events'), {
-          businessId: b.id,
-          type: 'store_view',
-          createdAt: Date.now(),
-        }).catch(() => {});
+        // Registro de visita, silencioso. Una por sesión: recargar la página no
+        // cuenta como otra visita (ni gasta la cuota gratis de Firebase).
+        const seenKey = `bizly-visita-${b.id}`;
+        let seen = isPreview;
+        try {
+          seen = seen || sessionStorage.getItem(seenKey) === '1';
+          sessionStorage.setItem(seenKey, '1');
+        } catch {
+          // Navegación privada sin almacenamiento: se cuenta la visita y ya.
+        }
+        if (!seen) {
+          addDoc(collection(db, 'events'), {
+            businessId: b.id,
+            type: 'store_view',
+            createdAt: Date.now(),
+          }).catch(() => {});
+        }
       }
       setLoading(false);
     }
     load();
   }, [slug]);
 
+  // Hace la tienda instalable con el nombre/logo/color de ESTE negocio.
+  useEffect(() => {
+    if (!savedBusiness || isPreview) return;
+    return applyStorePwa(savedBusiness);
+  }, [savedBusiness, isPreview]);
+
+  useEffect(() => {
+    if (!isPreview) return;
+    function onMessage(e: MessageEvent) {
+      if (e.origin !== window.location.origin || e.data?.type !== 'bizly-design') return;
+      setDraft(e.data.draft);
+    }
+    window.addEventListener('message', onMessage);
+    window.parent.postMessage({ type: 'bizly-preview-ready' }, window.location.origin);
+    return () => window.removeEventListener('message', onMessage);
+  }, [isPreview]);
+
+  const planFeatures = business ? getPlanFeatures(business) : null;
+  // En la vista previa se puede probar todo; al público solo le llega lo que incluye el plan.
+  const design = allowedDesign(business?.design, isPreview ? 3 : planFeatures?.designLevel || 0);
+
+  useEffect(() => loadFont(design.font), [design.font]);
+
   function openProductDetail(product: Product) {
     setSelectedProduct(product);
-    if (business) {
+    if (business && !isPreview) {
       addDoc(collection(db, 'events'), {
         businessId: business.id,
         type: 'product_view',
@@ -156,6 +205,10 @@ export default function Store() {
 
   async function sendOrder() {
     if (!business || cart.length === 0) return;
+    if (isPreview) {
+      setOrderError('Esta es la vista previa: aquí no se mandan pedidos.');
+      return;
+    }
     if (!customerName.trim()) {
       setOrderError('Escribe tu nombre para enviar el pedido.');
       return;
@@ -202,8 +255,7 @@ export default function Store() {
       '',
       'Gracias.',
     ].join('\n');
-    const url = `https://wa.me/${business.whatsapp}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank');
+    openWhatsApp(business.whatsapp, message);
     setSendingOrder(false);
     setAppliedCoupon(null);
   }
@@ -255,19 +307,39 @@ export default function Store() {
 
   const accent = business.primaryColor || '#2E8B00';
   const categoryLabel = BUSINESS_CATEGORIES.find((c) => c.value === business.category)?.label;
-  const featured = filteredProducts.filter((p) => p.featured);
-  const rest = filteredProducts.filter((p) => !p.featured);
-  const showBranding = !getPlanFeatures(business).removeBranding;
+  const showBranding = !planFeatures!.removeBranding;
   const engine = getStoreEngine(business);
   const sectionOrder = getSectionOrder(business);
   const hiddenSections = business.hiddenSections || [];
-  const buttonRadiusClass = engine.buttonRadius === 'full' ? 'rounded-full' : 'rounded-lg';
+  // Los destacados salen en su propia sección; si está oculta, van en el catálogo.
+  const featuredHidden = hiddenSections.includes('destacados');
+  const featured = featuredHidden ? [] : filteredProducts.filter((p) => p.featured);
+  const rest = featuredHidden ? filteredProducts : filteredProducts.filter((p) => !p.featured);
+  const theme = getStoreTheme(isPreview || planFeatures!.designLevel >= 2 ? business : { ...business, theme: 'minimalista' });
+  const coverUrl = isPreview || planFeatures!.customCover ? business.coverUrl : undefined;
+  const dark = isDark(backgroundColor(design));
+  const photoClass = design.photo ? PHOTOS[design.photo]?.className : undefined;
+  const buttonRadiusClass = (design.buttons && BUTTONS[design.buttons]?.className) || theme.buttonRadiusClass;
+  const cardRadiusClass = theme.cardRadiusClass;
+  const cardShadowClass = theme.cardShadowClass;
   const newArrivals = [...products].sort((a, b) => b.createdAt - a.createdAt).slice(0, 4);
   const showNewArrivals = !activeCategory && !search.trim() && !showFavoritesOnly && sort === 'relevancia' && products.length >= 4;
   const promotions = filteredProducts.filter((p) => p.badge === 'promocion');
 
   return (
-    <div className="min-h-screen bg-bizly-cream pb-24">
+    <div
+      className={`store-root min-h-screen pb-24 ${dark ? 'store-dark' : ''}`}
+      style={cssVars(design, accent) as React.CSSProperties}
+    >
+      {design.announcement && (
+        <p
+          className="text-center text-xs font-semibold px-4 py-2"
+          style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
+        >
+          {design.announcement}
+        </p>
+      )}
+
       {/* Nav superior */}
       <nav className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b">
         <div className="max-w-3xl mx-auto px-6 py-3 flex items-center justify-between">
@@ -280,105 +352,34 @@ export default function Store() {
           <button
             onClick={() => setCartOpen(true)}
             className="flex items-center gap-1.5 text-sm font-medium text-white px-3 py-1.5 rounded-full shrink-0"
-            style={{ backgroundColor: accent }}
+            style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
           >
             🛒 {cartCount}
           </button>
         </div>
       </nav>
 
-      {/* Hero */}
-      <div id="inicio" className="relative">
-        {business.coverUrl ? (
-          <div className="w-full h-32 sm:h-56 bg-black/10">
-            <img src={business.coverUrl} alt="Portada" className="w-full h-full object-cover" />
-          </div>
-        ) : (
-          <div className="w-full h-20 sm:h-28" style={{ background: `linear-gradient(135deg, ${accent}, #111)` }} />
-        )}
+      <StoreHeader
+        business={business}
+        coverUrl={coverUrl}
+        engine={engine}
+        theme={theme}
+        accent={accent}
+        categoryLabel={categoryLabel}
+        buttonRadiusClass={buttonRadiusClass}
+        layout={design.header || 'tarjeta'}
+      />
 
-        <div className="max-w-3xl mx-auto px-6">
-          <div className="bg-white rounded-3xl shadow-lg -mt-8 sm:-mt-12 px-5 py-5 flex flex-col items-center text-center relative z-10">
-            {business.logoUrl ? (
-              <img
-                src={business.logoUrl}
-                alt={business.name}
-                className="w-16 h-16 rounded-full object-cover border-4 border-white shadow-md -mt-12 bg-white"
-              />
-            ) : (
-              <div
-                className="w-16 h-16 rounded-full border-4 border-white shadow-md -mt-12 text-white flex items-center justify-center font-heading text-xl font-bold"
-                style={{ backgroundColor: accent }}
-              >
-                {business.name.charAt(0).toUpperCase()}
-              </div>
-            )}
+      {bannerHasContent(design) && (
+        <StoreBanner
+          banner={design.banner!}
+          accent={accent}
+          buttonRadiusClass={buttonRadiusClass}
+          onClick={() => scrollTo('catalogo')}
+        />
+      )}
 
-            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight mt-2">{business.name}</h1>
-            {business.tagline && (
-              <p className="text-xs font-medium mt-0.5" style={{ color: accent }}>
-                {business.tagline}
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2 text-xs">
-              {categoryLabel && (
-                <span
-                  className="px-2.5 py-0.5 rounded-full font-medium"
-                  style={{ backgroundColor: `${accent}15`, color: accent }}
-                >
-                  {categoryLabel}
-                </span>
-              )}
-              {business.location && (
-                <span className="px-2.5 py-0.5 rounded-full bg-black/5 text-black/50 font-medium">
-                  📍 {business.location}
-                </span>
-              )}
-              {engine.showSchedule && business.schedule && (
-                <span className="px-2.5 py-0.5 rounded-full bg-black/5 text-black/50 font-medium">
-                  🕒 {business.schedule}
-                </span>
-              )}
-            </div>
-
-            {business.description && (
-              <p className="text-black/55 mt-2 max-w-md text-xs leading-snug">{business.description}</p>
-            )}
-
-            {(business.socialLinks?.instagram || business.socialLinks?.facebook) && (
-              <div className="flex gap-3 mt-2 text-xs">
-                {business.socialLinks?.instagram && (
-                  <a
-                    href={`https://instagram.com/${business.socialLinks.instagram.replace('@', '')}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-black/45 font-medium"
-                  >
-                    📷 Instagram
-                  </a>
-                )}
-                {business.socialLinks?.facebook && (
-                  <a href={business.socialLinks.facebook} target="_blank" rel="noreferrer" className="text-black/45 font-medium">
-                    📘 Facebook
-                  </a>
-                )}
-              </div>
-            )}
-
-            <a
-              href={`https://wa.me/${business.whatsapp}`}
-              target="_blank"
-              rel="noreferrer"
-              id="contacto"
-              className={`inline-flex items-center gap-2 mt-3 px-6 py-2.5 ${buttonRadiusClass} text-white text-sm font-semibold shadow-md hover:opacity-90 transition`}
-              style={{ backgroundColor: accent }}
-            >
-              {engine.ctaLabel}
-            </a>
-          </div>
-        </div>
-      </div>
+      <InstallBanner slug={business.slug} businessName={business.name} accent={accent} />
 
       {/* Buscador + orden */}
       <div id="catalogo" className="max-w-3xl mx-auto px-6 pt-8 scroll-mt-16">
@@ -407,7 +408,7 @@ export default function Store() {
         <div className="max-w-3xl mx-auto px-6 pt-4">
           <div
             className="rounded-2xl px-4 py-3 text-sm font-medium flex items-center gap-2"
-            style={{ backgroundColor: `${accent}12`, color: accent }}
+            style={{ backgroundColor: `${accent}12`, color: 'var(--accent-text)' }}
           >
             🚚 {business.deliveryInfo}
           </div>
@@ -421,11 +422,11 @@ export default function Store() {
           <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
             <button
               onClick={() => setActiveCategory(null)}
-              className="shrink-0 px-4 py-2 rounded-full text-xs font-medium border"
+              className="shrink-0 px-4 py-2 rounded-full text-xs font-medium border bg-white text-black/60 border-black/10"
               style={
                 !activeCategory
-                  ? { backgroundColor: accent, color: 'white', borderColor: accent }
-                  : { color: 'rgba(0,0,0,0.6)', borderColor: 'rgba(0,0,0,0.1)', backgroundColor: 'white' }
+                  ? { backgroundColor: accent, color: 'var(--accent-on)', borderColor: accent }
+                  : undefined
               }
             >
               Todo
@@ -434,11 +435,11 @@ export default function Store() {
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium border"
+                className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium border bg-white text-black/60 border-black/10"
                 style={
                   activeCategory === cat
-                    ? { backgroundColor: accent, color: 'white', borderColor: accent }
-                    : { color: 'rgba(0,0,0,0.6)', borderColor: 'rgba(0,0,0,0.1)', backgroundColor: 'white' }
+                    ? { backgroundColor: accent, color: 'var(--accent-on)', borderColor: accent }
+                    : undefined
                 }
               >
                 {customCategoryIcon(cat) && (
@@ -455,7 +456,7 @@ export default function Store() {
         {showFavoritesOnly && (
           <div className="flex items-center justify-between mb-6 bg-white rounded-xl shadow-sm px-4 py-3">
             <span className="text-sm font-medium">❤️ Viendo tus favoritos</span>
-            <button onClick={() => setShowFavoritesOnly(false)} className="text-xs font-medium" style={{ color: accent }}>
+            <button onClick={() => setShowFavoritesOnly(false)} className="text-xs font-medium" style={{ color: 'var(--accent-text)' }}>
               Ver todo
             </button>
           </div>
@@ -476,13 +477,13 @@ export default function Store() {
                   <section key={key}>
                     <div className="flex items-center justify-between mb-4">
                       <h2 className="font-heading text-lg font-bold flex items-center gap-2">
-                        <span className="w-1.5 h-5 rounded-full" style={{ backgroundColor: accent }} />
+                        <span className={`${theme.accentBarWidthClass} h-5 rounded-full`} style={{ backgroundColor: accent, color: 'var(--accent-on)' }} />
                         🆕 {engine.newArrivalsLabel}
                       </h2>
                       <button
                         onClick={() => scrollTo('catalogo')}
                         className="text-xs font-medium"
-                        style={{ color: accent }}
+                        style={{ color: 'var(--accent-text)' }}
                       >
                         Ver todo
                       </button>
@@ -490,7 +491,7 @@ export default function Store() {
                     <div className="flex gap-4 overflow-x-auto no-scrollbar pb-1">
                       {newArrivals.map((p) => (
                         <div key={p.id} className="w-40 shrink-0">
-                          <ProductCard product={p} onAdd={addToCart} onOpenDetail={() => openProductDetail(p)} engine={engine} accent={accent} buttonRadiusClass={buttonRadiusClass} isFavorite={isFavorite(p.id)} onToggleFavorite={() => toggleFavorite(p.id)} />
+                          <ProductCard photoClass={photoClass} product={p} onAdd={addToCart} onOpenDetail={() => openProductDetail(p)} engine={engine} accent={accent} buttonRadiusClass={buttonRadiusClass} cardRadiusClass={cardRadiusClass} cardShadowClass={cardShadowClass} isFavorite={isFavorite(p.id)} onToggleFavorite={() => toggleFavorite(p.id)} />
                         </div>
                       ))}
                     </div>
@@ -506,13 +507,13 @@ export default function Store() {
                       style={{ backgroundColor: `${accent}12` }}
                     >
                       <span className="text-xl">🏷️</span>
-                      <h2 className="font-heading text-lg font-semibold" style={{ color: accent }}>
+                      <h2 className="font-heading text-lg font-semibold" style={{ color: 'var(--accent-text)' }}>
                         Promociones
                       </h2>
                     </div>
-                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                       {promotions.map((p) => (
-                        <ProductCard key={p.id} product={p} onAdd={addToCart} onOpenDetail={() => openProductDetail(p)} engine={engine} accent={accent} buttonRadiusClass={buttonRadiusClass} isFavorite={isFavorite(p.id)} onToggleFavorite={() => toggleFavorite(p.id)} highlight />
+                        <ProductCard photoClass={photoClass} key={p.id} product={p} onAdd={addToCart} onOpenDetail={() => openProductDetail(p)} engine={engine} accent={accent} buttonRadiusClass={buttonRadiusClass} cardRadiusClass={cardRadiusClass} cardShadowClass={cardShadowClass} isFavorite={isFavorite(p.id)} onToggleFavorite={() => toggleFavorite(p.id)} highlight />
                       ))}
                     </div>
                   </section>
@@ -523,12 +524,12 @@ export default function Store() {
                 return (
                   <section key={key}>
                     <h2 className="font-heading text-lg font-bold mb-4 flex items-center gap-2">
-                      <span className="w-1.5 h-5 rounded-full" style={{ backgroundColor: accent }} />
+                      <span className={`${theme.accentBarWidthClass} h-5 rounded-full`} style={{ backgroundColor: accent, color: 'var(--accent-on)' }} />
                       ⭐ Destacados
                     </h2>
-                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                       {featured.map((p) => (
-                        <ProductCard key={p.id} product={p} onAdd={addToCart} onOpenDetail={() => openProductDetail(p)} engine={engine} accent={accent} buttonRadiusClass={buttonRadiusClass} isFavorite={isFavorite(p.id)} onToggleFavorite={() => toggleFavorite(p.id)} highlight />
+                        <ProductCard photoClass={photoClass} key={p.id} product={p} onAdd={addToCart} onOpenDetail={() => openProductDetail(p)} engine={engine} accent={accent} buttonRadiusClass={buttonRadiusClass} cardRadiusClass={cardRadiusClass} cardShadowClass={cardShadowClass} isFavorite={isFavorite(p.id)} onToggleFavorite={() => toggleFavorite(p.id)} highlight />
                       ))}
                     </div>
                   </section>
@@ -539,13 +540,13 @@ export default function Store() {
                 return (
                   <section key={key}>
                     <h2 className="font-heading text-lg font-bold mb-4 flex items-center gap-2">
-                      <span className="w-1.5 h-5 rounded-full" style={{ backgroundColor: accent }} />
+                      <span className={`${theme.accentBarWidthClass} h-5 rounded-full`} style={{ backgroundColor: accent, color: 'var(--accent-on)' }} />
                       {engine.catalogSectionLabel}
                     </h2>
                     {engine.key === 'business' && (
                       <div className="space-y-3">
                         {rest.map((p) => (
-                          <ProductListRow key={p.id} product={p} onAdd={addToCart} onOpenDetail={() => openProductDetail(p)} engine={engine} accent={accent} buttonRadiusClass={buttonRadiusClass} isFavorite={isFavorite(p.id)} onToggleFavorite={() => toggleFavorite(p.id)} />
+                          <ProductListRow key={p.id} product={p} onAdd={addToCart} onOpenDetail={() => openProductDetail(p)} engine={engine} accent={accent} buttonRadiusClass={buttonRadiusClass} cardRadiusClass={cardRadiusClass} cardShadowClass={cardShadowClass} isFavorite={isFavorite(p.id)} onToggleFavorite={() => toggleFavorite(p.id)} />
                         ))}
                       </div>
                     )}
@@ -559,7 +560,7 @@ export default function Store() {
                               {cat && <h3 className="text-sm font-semibold text-black/70 mb-2">{cat}</h3>}
                               <div className="space-y-3">
                                 {items.map((p) => (
-                                  <RestaurantMenuRow key={p.id} product={p} onAdd={addToCart} onOpenDetail={() => openProductDetail(p)} engine={engine} accent={accent} isFavorite={isFavorite(p.id)} onToggleFavorite={() => toggleFavorite(p.id)} />
+                                  <RestaurantMenuRow key={p.id} product={p} onAdd={addToCart} onOpenDetail={() => openProductDetail(p)} engine={engine} accent={accent} cardRadiusClass={cardRadiusClass} cardShadowClass={cardShadowClass} isFavorite={isFavorite(p.id)} onToggleFavorite={() => toggleFavorite(p.id)} />
                                 ))}
                               </div>
                             </div>
@@ -568,9 +569,9 @@ export default function Store() {
                       </div>
                     )}
                     {engine.key !== 'business' && engine.key !== 'restaurant' && (
-                      <div className={`grid gap-5 ${engine.key === 'fashion' ? 'grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
+                      <div className={`grid gap-5 ${engine.key === 'fashion' ? 'grid-cols-2' : 'grid-cols-2 lg:grid-cols-3'}`}>
                         {rest.map((p) => (
-                          <ProductCard key={p.id} product={p} onAdd={addToCart} onOpenDetail={() => openProductDetail(p)} engine={engine} accent={accent} buttonRadiusClass={buttonRadiusClass} isFavorite={isFavorite(p.id)} onToggleFavorite={() => toggleFavorite(p.id)} />
+                          <ProductCard photoClass={photoClass} key={p.id} product={p} onAdd={addToCart} onOpenDetail={() => openProductDetail(p)} engine={engine} accent={accent} buttonRadiusClass={buttonRadiusClass} cardRadiusClass={cardRadiusClass} cardShadowClass={cardShadowClass} isFavorite={isFavorite(p.id)} onToggleFavorite={() => toggleFavorite(p.id)} />
                         ))}
                       </div>
                     )}
@@ -584,6 +585,8 @@ export default function Store() {
         )}
       </main>
 
+      {!!design.gallery?.length && <StoreGallery images={design.gallery} businessName={business.name} />}
+
       {business.aboutText && (
         <section className="max-w-3xl mx-auto px-6 pb-10">
           <div className="bg-white rounded-2xl shadow-sm p-6">
@@ -592,6 +595,8 @@ export default function Store() {
           </div>
         </section>
       )}
+
+      {!!design.faq?.length && <StoreFaq items={design.faq} />}
 
       <footer className="border-t mt-4 bg-white">
         <div className="max-w-3xl mx-auto px-6 py-10">
@@ -602,7 +607,7 @@ export default function Store() {
               ) : (
                 <div
                   className="w-10 h-10 rounded-full text-white flex items-center justify-center font-heading font-bold mx-auto sm:mx-0"
-                  style={{ backgroundColor: accent }}
+                  style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
                 >
                   {business.name.charAt(0).toUpperCase()}
                 </div>
@@ -618,7 +623,7 @@ export default function Store() {
                 <p className="text-xs font-semibold text-black/70 mb-2">Contacto</p>
                 <ul className="space-y-1.5 text-xs text-black/50">
                   <li>
-                    <a href={`https://wa.me/${business.whatsapp}`} target="_blank" rel="noreferrer">
+                    <a href={waLink(business.whatsapp)} target="_blank" rel="noreferrer">
                       💬 WhatsApp
                     </a>
                   </li>
@@ -657,7 +662,11 @@ export default function Store() {
 
           <div className="border-t mt-8 pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-black/30">
             <span>© {new Date().getFullYear()} {business.name}. Todos los derechos reservados.</span>
-            {showBranding && <span>Creado con Bizly Store</span>}
+            {showBranding && (
+              <Link to="/" className="underline underline-offset-2">
+                Creado con Bizly Store
+              </Link>
+            )}
           </div>
         </div>
       </footer>
@@ -770,7 +779,7 @@ export default function Store() {
                   onClick={sendOrder}
                   disabled={sendingOrder}
                   className="w-full py-3 rounded-full text-white text-sm font-semibold disabled:opacity-60"
-                  style={{ backgroundColor: accent }}
+                  style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
                 >
                   {sendingOrder ? 'Enviando...' : 'Finalizar pedido por WhatsApp'}
                 </button>
@@ -798,7 +807,7 @@ export default function Store() {
         <button
           onClick={() => setCartOpen(true)}
           className="fixed bottom-[68px] inset-x-4 z-40 sm:hidden rounded-full text-white text-sm font-semibold py-3 px-5 shadow-lg flex items-center justify-between"
-          style={{ backgroundColor: accent }}
+          style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
         >
           <span>🛒 {cartCount} {cartCount === 1 ? 'producto' : 'productos'}</span>
           <span>${total} MXN · Ver pedido →</span>
@@ -824,14 +833,14 @@ export default function Store() {
             setShowFavoritesOnly(true);
             scrollTo('catalogo');
           }}
-          className="flex-1 py-3 text-center text-xs relative"
-          style={showFavoritesOnly ? { color: accent } : { color: 'rgba(0,0,0,0.6)' }}
+          className="flex-1 py-3 text-center text-xs text-black/60 relative"
+          style={showFavoritesOnly ? { color: 'var(--accent-text)' } : undefined}
         >
           {showFavoritesOnly ? '❤️' : '🤍'}<br />Favoritos
           {favorites.length > 0 && (
             <span
               className="absolute top-1 right-1/3 text-[10px] text-white rounded-full w-4 h-4 flex items-center justify-center"
-              style={{ backgroundColor: accent }}
+              style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
             >
               {favorites.length}
             </span>
@@ -842,14 +851,14 @@ export default function Store() {
           {cartCount > 0 && (
             <span
               className="absolute top-1 right-1/3 text-[10px] text-white rounded-full w-4 h-4 flex items-center justify-center"
-              style={{ backgroundColor: accent }}
+              style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
             >
               {cartCount}
             </span>
           )}
         </button>
         <a
-          href={`https://wa.me/${business.whatsapp}`}
+          href={waLink(business.whatsapp)}
           target="_blank"
           rel="noreferrer"
           className="flex-1 py-3 text-center text-xs text-black/60"
@@ -868,9 +877,12 @@ function ProductCard({
   engine,
   accent,
   buttonRadiusClass,
+  cardRadiusClass = 'rounded-2xl',
+  cardShadowClass = 'shadow-sm',
   isFavorite = false,
   onToggleFavorite,
   highlight = false,
+  photoClass,
 }: {
   product: Product;
   onAdd: (p: Product) => void;
@@ -878,9 +890,12 @@ function ProductCard({
   engine: ReturnType<typeof getStoreEngine>;
   accent: string;
   buttonRadiusClass: string;
+  cardRadiusClass?: string;
+  cardShadowClass?: string;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
   highlight?: boolean;
+  photoClass?: string;
 }) {
   const badgeLabel = engine.showBadges && product.badge ? PRODUCT_BADGE_LABELS[product.badge] : null;
 
@@ -902,7 +917,7 @@ function ProductCard({
     return (
       <div
         onClick={onOpenDetail}
-        className="relative rounded-2xl overflow-hidden shadow-sm transition hover:shadow-md hover:-translate-y-0.5 aspect-square cursor-pointer"
+        className={`relative ${cardRadiusClass} overflow-hidden ${cardShadowClass} transition hover:shadow-md hover:-translate-y-0.5 ${photoClass || 'aspect-square'} cursor-pointer`}
         style={highlight ? { boxShadow: `0 0 0 2px ${accent}` } : undefined}
       >
         {product.imageUrl ? (
@@ -917,7 +932,7 @@ function ProductCard({
         {(badgeLabel || product.featured) && (
           <span
             className="absolute top-2 left-2 text-white text-[10px] font-semibold px-2 py-1 rounded-full"
-            style={{ backgroundColor: accent }}
+            style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
           >
             {badgeLabel || 'Destacado'}
           </span>
@@ -932,7 +947,7 @@ function ProductCard({
                 onAdd(product);
               }}
               className="w-8 h-8 rounded-full flex items-center justify-center text-white text-lg font-bold shrink-0"
-              style={{ backgroundColor: accent }}
+              style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
               aria-label={engine.addButtonLabel}
             >
               +
@@ -947,7 +962,7 @@ function ProductCard({
   if (engine.cardStyle === 'fashion') {
     return (
       <div className="group cursor-pointer" onClick={onOpenDetail}>
-        <div className="relative aspect-[4/5] bg-black/5 overflow-hidden rounded-lg">
+        <div className={`relative ${photoClass || 'aspect-[4/5]'} bg-black/5 overflow-hidden ${cardRadiusClass}`}>
           {heartButton}
           {product.imageUrl ? (
             <img
@@ -966,7 +981,7 @@ function ProductCard({
         </div>
         <div className="mt-2.5 text-center">
           <p className="text-xs uppercase tracking-wide text-black/70 font-medium">{product.name}</p>
-          <p className="text-sm font-semibold mt-0.5" style={{ color: accent }}>
+          <p className="text-sm font-semibold mt-0.5" style={{ color: 'var(--accent-text)' }}>
             ${product.price} MXN
           </p>
           <button
@@ -975,7 +990,7 @@ function ProductCard({
               onAdd(product);
             }}
             className="mt-2 text-[11px] uppercase tracking-wide font-semibold border-b pb-0.5"
-            style={{ borderColor: accent, color: accent }}
+            style={{ borderColor: accent, color: 'var(--accent-text)' }}
           >
             {engine.addButtonLabel}
           </button>
@@ -988,10 +1003,10 @@ function ProductCard({
   return (
     <div
       onClick={onOpenDetail}
-      className={`bg-white shadow-sm overflow-hidden transition hover:shadow-md cursor-pointer ${buttonRadiusClass === 'rounded-full' ? 'rounded-2xl' : 'rounded-lg'}`}
+      className={`bg-white ${cardShadowClass} overflow-hidden transition hover:shadow-md cursor-pointer ${cardRadiusClass}`}
       style={highlight ? { boxShadow: `0 0 0 1px ${accent}55` } : undefined}
     >
-      <div className="relative aspect-square bg-black/5 flex items-center justify-center text-black/20 text-xs">
+      <div className={`relative ${photoClass || 'aspect-square'} bg-black/5 flex items-center justify-center text-black/20 text-xs`}>
         {heartButton}
         {product.imageUrl ? (
           <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
@@ -1001,7 +1016,7 @@ function ProductCard({
         {(badgeLabel || product.featured) && (
           <span
             className="absolute top-2 left-2 text-white text-[10px] font-semibold px-2 py-1 rounded-full"
-            style={{ backgroundColor: accent }}
+            style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
           >
             {badgeLabel || 'Destacado'}
           </span>
@@ -1016,7 +1031,7 @@ function ProductCard({
         )}
         {product.description && <p className="text-xs text-black/50 mt-1 line-clamp-2">{product.description}</p>}
         <div className="flex items-center justify-between mt-3">
-          <span className="font-semibold" style={{ color: accent }}>
+          <span className="font-semibold" style={{ color: 'var(--accent-text)' }}>
             ${product.price} MXN
           </span>
           <button
@@ -1024,7 +1039,7 @@ function ProductCard({
               e.stopPropagation();
               onAdd(product);
             }}
-            className={`px-3 py-1.5 ${buttonRadiusClass} bg-bizly-dark text-white text-xs font-medium`}
+            className={`px-3 py-1.5 ${buttonRadiusClass} btn-dark bg-bizly-dark text-white text-xs font-medium`}
           >
             {engine.addButtonLabel}
           </button>
@@ -1046,6 +1061,8 @@ function ProductListRow({
   engine,
   accent,
   buttonRadiusClass,
+  cardRadiusClass = 'rounded-xl',
+  cardShadowClass = 'shadow-sm',
   isFavorite = false,
   onToggleFavorite,
 }: {
@@ -1055,6 +1072,8 @@ function ProductListRow({
   engine: ReturnType<typeof getStoreEngine>;
   accent: string;
   buttonRadiusClass: string;
+  cardRadiusClass?: string;
+  cardShadowClass?: string;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
 }) {
@@ -1062,7 +1081,7 @@ function ProductListRow({
   return (
     <div
       onClick={onOpenDetail}
-      className="bg-white rounded-xl shadow-sm p-4 flex items-center gap-4 cursor-pointer hover:shadow-md transition"
+      className={`bg-white ${cardRadiusClass} ${cardShadowClass} p-4 flex items-center gap-4 cursor-pointer hover:shadow-md transition`}
     >
       <div className="relative w-20 h-20 rounded-lg bg-black/5 overflow-hidden shrink-0 flex items-center justify-center text-black/20 text-[10px]">
         {product.imageUrl ? (
@@ -1077,7 +1096,7 @@ function ProductListRow({
           {(badgeLabel || product.featured) && (
             <span
               className="text-[10px] font-semibold px-2 py-0.5 rounded-full text-white shrink-0"
-              style={{ backgroundColor: accent }}
+              style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
             >
               {badgeLabel || 'Destacado'}
             </span>
@@ -1087,7 +1106,7 @@ function ProductListRow({
           <p className="text-xs text-black/40">{[product.brand, product.model].filter(Boolean).join(' · ')}</p>
         )}
         {product.description && <p className="text-xs text-black/50 mt-0.5 line-clamp-1">{product.description}</p>}
-        <p className="font-semibold text-sm mt-1" style={{ color: accent }}>
+        <p className="font-semibold text-sm mt-1" style={{ color: 'var(--accent-text)' }}>
           ${product.price} MXN
         </p>
       </div>
@@ -1109,7 +1128,7 @@ function ProductListRow({
             e.stopPropagation();
             onAdd(product);
           }}
-          className={`px-3 py-1.5 ${buttonRadiusClass} bg-bizly-dark text-white text-xs font-medium whitespace-nowrap`}
+          className={`px-3 py-1.5 ${buttonRadiusClass} btn-dark bg-bizly-dark text-white text-xs font-medium whitespace-nowrap`}
         >
           {engine.addButtonLabel}
         </button>
@@ -1128,6 +1147,8 @@ function RestaurantMenuRow({
   onOpenDetail,
   engine,
   accent,
+  cardRadiusClass = 'rounded-2xl',
+  cardShadowClass = 'shadow-sm',
   isFavorite = false,
   onToggleFavorite,
 }: {
@@ -1136,6 +1157,8 @@ function RestaurantMenuRow({
   onOpenDetail: () => void;
   engine: ReturnType<typeof getStoreEngine>;
   accent: string;
+  cardRadiusClass?: string;
+  cardShadowClass?: string;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
 }) {
@@ -1143,11 +1166,11 @@ function RestaurantMenuRow({
   return (
     <div
       onClick={onOpenDetail}
-      className="bg-white rounded-2xl shadow-sm p-3 flex items-center gap-3 cursor-pointer hover:shadow-md transition"
+      className={`bg-white ${cardRadiusClass} ${cardShadowClass} p-3 flex items-center gap-3 cursor-pointer hover:shadow-md transition`}
     >
       <div className="flex-1 min-w-0">
         {(badgeLabel || product.featured) && (
-          <span className="text-[10px] font-semibold" style={{ color: accent }}>
+          <span className="text-[10px] font-semibold" style={{ color: 'var(--accent-text)' }}>
             {badgeLabel || 'Destacado'}
           </span>
         )}
@@ -1182,7 +1205,7 @@ function RestaurantMenuRow({
             onAdd(product);
           }}
           className="absolute bottom-1.5 right-1.5 w-7 h-7 rounded-full flex items-center justify-center text-white text-base font-bold shadow-sm"
-          style={{ backgroundColor: accent }}
+          style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
           aria-label={engine.addButtonLabel}
         >
           +
@@ -1248,7 +1271,7 @@ function ProductDetailModal({
           {badgeLabel && (
             <span
               className="inline-block text-[10px] font-semibold px-2 py-1 rounded-full text-white mb-2"
-              style={{ backgroundColor: accent }}
+              style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
             >
               {badgeLabel}
             </span>
@@ -1259,7 +1282,7 @@ function ProductDetailModal({
               {[product.brand, product.model].filter(Boolean).join(' · ')}
             </p>
           )}
-          <p className="font-bold text-2xl mt-2" style={{ color: accent }}>
+          <p className="font-bold text-2xl mt-2" style={{ color: 'var(--accent-text)' }}>
             ${product.price} MXN
           </p>
           {product.description && (
@@ -1290,7 +1313,7 @@ function ProductDetailModal({
             <button
               onClick={() => onAdd(product, quantity)}
               className={`flex-1 py-3 ${buttonRadiusClass} text-white text-sm font-semibold`}
-              style={{ backgroundColor: accent }}
+              style={{ backgroundColor: accent, color: 'var(--accent-on)' }}
             >
               {engine.addButtonLabel} · ${product.price * quantity} MXN
             </button>

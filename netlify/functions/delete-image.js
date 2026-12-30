@@ -14,6 +14,23 @@
 
 const crypto = require('crypto');
 
+// Clave web de Firebase: es pública (la misma de src/firebase/config.ts).
+const FIREBASE_API_KEY = 'AIzaSyCM2z5slUjr8vyEPwASzT7pArS0unQyYvE';
+
+// Le pregunta a Firebase de quién es la sesión. Devuelve el id del usuario o null.
+async function getUserId(authorization) {
+  const idToken = (authorization || '').replace(/^Bearer /, '');
+  if (!idToken) return null;
+  const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.users?.[0]?.localId || null;
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: JSON.stringify({ error: 'Método no permitido.' }) };
@@ -29,6 +46,12 @@ exports.handler = async (event) => {
 
   if (!publicId || typeof publicId !== 'string') {
     return { statusCode: 400, body: JSON.stringify({ error: 'Falta publicId.' }) };
+  }
+
+  const uid = await getUserId(event.headers.authorization).catch(() => null);
+  if (!uid) return { statusCode: 401, body: JSON.stringify({ error: 'Inicia sesión.' }) };
+  if (!publicId.startsWith(`bizly/users/${uid}/`)) {
+    return { statusCode: 403, body: JSON.stringify({ error: 'Esa imagen no es tuya.' }) };
   }
 
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;

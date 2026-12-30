@@ -4,8 +4,9 @@ import { collection, query, where, getDocs, onSnapshot } from 'firebase/firestor
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import DashboardNav from '../components/DashboardNav';
-import { Product, Order, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../types';
-import { getPlanFeatures } from '../config/plans';
+import { storeAddress } from '../utils/whatsapp';
+import { Business, Product, Order, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../types';
+import { getPlanFeatures, canStartTrial, TRIAL_DAYS } from '../config/plans';
 import { playNotificationSound, requestNotificationPermission, showBrowserNotification } from '../utils/notifications';
 import ShareStoreCard from '../components/ShareStoreCard';
 
@@ -92,7 +93,7 @@ export default function DashboardHome() {
               rel="noreferrer"
               className="text-xs text-bizly-green"
             >
-              bizly.store/{business.slug} ↗
+              {storeAddress(business.slug)} ↗
             </a>
           </div>
         </div>
@@ -141,6 +142,8 @@ export default function DashboardHome() {
           </div>
         </div>
 
+        <PlanNotice business={business} />
+
         <ShareStoreCard storeSlug={business.slug} businessName={business.name} />
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
@@ -166,7 +169,7 @@ export default function DashboardHome() {
             <p className="text-sm font-medium mt-2">Ver pedidos</p>
           </Link>
           <Link
-            to="/dashboard/configuracion"
+            to="/dashboard/diseno"
             className="bg-white rounded-xl shadow-sm p-4 text-center hover:shadow-md transition"
           >
             <span className="text-2xl">🎨</span>
@@ -227,6 +230,25 @@ export default function DashboardHome() {
         </div>
       </main>
     </div>
+  );
+}
+
+/** Avisa de la prueba gratis, o de que el plan está por vencer o ya venció. */
+function PlanNotice({ business }: { business: Business }) {
+  const left = business.planExpiresAt ? Math.ceil((business.planExpiresAt - Date.now()) / 86400000) : null;
+  let text = '';
+  if (canStartTrial(business)) text = `Prueba ${TRIAL_DAYS} días gratis los diseños del plan Emprendedor, sin tarjeta.`;
+  else if (left !== null && left <= 0) text = 'Tu plan venció. Tu tienda sigue activa con el diseño gratis; renueva para recuperar el tuyo.';
+  else if (left !== null && left <= 5) text = `Tu plan vence en ${left} ${left === 1 ? 'día' : 'días'}.`;
+  if (!text) return null;
+  return (
+    <Link
+      to="/dashboard/plan"
+      className="flex items-center justify-between gap-4 bg-bizly-green/10 border border-bizly-green/40 rounded-xl p-4 mb-6"
+    >
+      <span className="text-sm">{text}</span>
+      <span className="text-sm font-semibold text-bizly-green shrink-0">Ver planes</span>
+    </Link>
   );
 }
 

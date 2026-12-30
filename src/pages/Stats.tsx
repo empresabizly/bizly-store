@@ -24,7 +24,8 @@ export default function Stats() {
 
   useEffect(() => {
     async function load() {
-      if (!business) return;
+      // Sin acceso no se leen los datos: cada lectura cuenta para la cuota gratis.
+      if (!business || !getPlanFeatures(business).advancedStats) return;
       const [ordersSnap, eventsSnap, productsSnap] = await Promise.all([
         getDocs(query(collection(db, 'orders'), where('businessId', '==', business.id))),
         getDocs(query(collection(db, 'events'), where('businessId', '==', business.id))),

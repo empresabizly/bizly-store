@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { validateImageFile, validateImageLoads, uploadToCloudinary, CloudinaryUploadResult } from '../cloudinary/upload';
 import { useAuth } from '../context/AuthContext';
 
@@ -26,6 +26,7 @@ export default function ImageUploader({
   label = 'Subir imagen',
 }: ImageUploaderProps) {
   const { user } = useAuth();
+  const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [preview, setPreview] = useState<string | null>(null);
@@ -96,11 +97,11 @@ export default function ImageUploader({
           accept="image/jpeg,image/png,image/webp"
           onChange={handleFileSelect}
           className="hidden"
-          id={`file-input-${kind}`}
+          id={inputId}
         />
         <div className="flex gap-2">
           <label
-            htmlFor={`file-input-${kind}`}
+            htmlFor={inputId}
             className="cursor-pointer px-4 py-2 rounded-full bg-bizly-dark text-white text-sm font-medium"
           >
             {displayImage ? 'Cambiar' : label}

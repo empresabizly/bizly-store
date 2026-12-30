@@ -1,5 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { sendPasswordResetEmail } from 'firebase/auth';
+import { auth } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
@@ -8,6 +10,7 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
@@ -22,6 +25,21 @@ export default function Login() {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleReset() {
+    setError('');
+    setNotice('');
+    if (!email.trim()) {
+      setError('Escribe tu correo arriba y vuelve a tocar aquí.');
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+    } catch {
+      // No se dice si el correo existe o no, por privacidad.
+    }
+    setNotice('Si ese correo tiene cuenta, te llegará un mensaje para cambiar tu contraseña. Revisa también spam.');
   }
 
   return (
@@ -61,6 +79,11 @@ export default function Login() {
             {loading ? 'Entrando...' : 'Entrar'}
           </button>
         </form>
+
+        <button type="button" onClick={handleReset} className="block mx-auto mt-4 text-sm text-black/60 underline">
+          Olvidé mi contraseña
+        </button>
+        {notice && <p className="text-sm text-bizly-green text-center mt-2">{notice}</p>}
 
         <p className="text-center text-sm mt-6 text-black/60">
           ¿No tienes cuenta?{' '}

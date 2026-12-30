@@ -2,20 +2,86 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Administrador = existe un documento admins/{tu uid} (se crea a mano en la consola).
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Canje válido: el cambio de plan debe coincidir con un código activo, con
+    // usos disponibles, que NO haya canjeado ya este negocio, y en el mismo
+    // batch se debe sumar 1 al contador de usos del código.
+    function validRedemption(biz) {
+      let codeId = request.resource.data.lastRedeemedCode;
+      let before = get(/databases/$(database)/documents/accessCodes/$(codeId)).data;
+      let after = getAfter(/databases/$(database)/documents/accessCodes/$(codeId)).data;
+      let already = biz.data.get('redeemedCodes', []);
+      return before.active == true &&
+        before.usedCount < before.maxUses &&
+        after.usedCount == before.usedCount + 1 &&
+        !(codeId in already) &&
+        request.resource.data.redeemedCodes == already.concat([codeId]) &&
+        !request.resource.data.diff(biz.data).affectedKeys().hasAny(['trialUsed', 'ownerId']) &&
+        request.resource.data.plan == before.plan &&
+        request.resource.data.planExpiresAt > request.time.toMillis() &&
+        request.resource.data.planExpiresAt <= request.time.toMillis() + before.durationDays * 86400000 + 300000;
+    }
+
+    // Prueba gratis: una sola vez por negocio, solo plan Emprendedor, máximo
+    // 14 días (más 5 minutos de tolerancia por relojes adelantados) y solo si
+    // hoy no tiene otro plan vigente.
+    function validTrial(biz) {
+      let next = request.resource.data;
+      return biz.data.get('trialUsed', false) == false &&
+        next.trialUsed == true &&
+        next.plan == 'emprendedor' &&
+        next.planExpiresAt > request.time.toMillis() &&
+        next.planExpiresAt <= request.time.toMillis() + 14 * 86400000 + 300000 &&
+        (biz.data.plan == 'gratis' ||
+          biz.data.get('planExpiresAt', request.time.toMillis() + 1) < request.time.toMillis()) &&
+        next.diff(biz.data).affectedKeys().hasOnly(['plan', 'planExpiresAt', 'trialUsed']);
+    }
+
+    function ownsBusiness(businessId) {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+    }
+
     // Cualquiera puede LEER negocios y productos (para la tienda pública).
     // Solo el dueño autenticado puede crear/editar/borrar su propio negocio.
+    // Los campos del plan (plan, planExpiresAt, redeemedCodes, lastRedeemedCode,
+    // trialUsed) NO los puede cambiar el dueño por su cuenta: solo un
+    // administrador, un canje válido de un código, o su única prueba gratis.
     match /businesses/{businessId} {
       allow read: if true;
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.ownerId;
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      allow create: if request.auth != null &&
+        request.auth.uid == request.resource.data.ownerId &&
+        request.resource.data.plan == 'gratis' &&
+        !('planExpiresAt' in request.resource.data) &&
+        !('redeemedCodes' in request.resource.data) &&
+        !('trialUsed' in request.resource.data) &&
+        businessId.size() <= 80;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      allow update: if request.auth != null && (
+        isAdmin() ||
+        (request.auth.uid == resource.data.ownerId && (
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['plan', 'planExpiresAt', 'redeemedCodes', 'lastRedeemedCode', 'trialUsed', 'ownerId']) ||
+          validTrial(resource) ||
+          validRedemption(resource)
+        ))
+      );
     }
 
     // Productos: lectura pública, escritura solo si el dueño del negocio
     // relacionado coincide con el usuario autenticado.
     match /products/{productId} {
       allow read: if true;
-      allow create, update: if request.auth != null &&
-        get(/databases/$(database)/documents/businesses/$(request.resource.data.businessId)).data.ownerId == request.auth.uid;
+      allow create: if ownsBusiness(request.resource.data.businessId);
+      // Al editar se revisa el negocio de antes y el de después: nadie puede
+      // tomar algo de otra tienda y pasarlo a la suya.
+      allow update: if ownsBusiness(resource.data.businessId) &&
+        request.resource.data.businessId == resource.data.businessId;
       allow delete: if request.auth != null &&
         get(/databases/$(database)/documents/businesses/$(resource.data.businessId)).data.ownerId == request.auth.uid;
     }
@@ -23,8 +89,11 @@ service cloud.firestore {
     // Categorías: lectura pública (para la tienda), escritura solo del dueño del negocio.
     match /categories/{categoryId} {
       allow read: if true;
-      allow create, update: if request.auth != null &&
-        get(/databases/$(database)/documents/businesses/$(request.resource.data.businessId)).data.ownerId == request.auth.uid;
+      allow create: if ownsBusiness(request.resource.data.businessId);
+      // Al editar se revisa el negocio de antes y el de después: nadie puede
+      // tomar algo de otra tienda y pasarlo a la suya.
+      allow update: if ownsBusiness(resource.data.businessId) &&
+        request.resource.data.businessId == resource.data.businessId;
       allow delete: if request.auth != null &&
         get(/databases/$(database)/documents/businesses/$(resource.data.businessId)).data.ownerId == request.auth.uid;
     }
@@ -33,7 +102,16 @@ service cloud.firestore {
     // tienda pública al hacer checkout. Solo el dueño del negocio puede leer
     // o actualizar el estado de sus propios pedidos. No se permite borrar.
     match /orders/{orderId} {
-      allow create: if true;
+      allow create: if request.resource.data.status == 'nuevo' &&
+        request.resource.data.items is list &&
+        request.resource.data.items.size() > 0 &&
+        request.resource.data.items.size() <= 100 &&
+        request.resource.data.total is number &&
+        request.resource.data.total >= 0 &&
+        request.resource.data.customerName is string &&
+        request.resource.data.customerName.size() <= 120 &&
+        request.resource.data.createdAt is number &&
+        exists(/databases/$(database)/documents/businesses/$(request.resource.data.businessId));
       allow read, update: if request.auth != null &&
         get(/databases/$(database)/documents/businesses/$(resource.data.businessId)).data.ownerId == request.auth.uid;
       allow delete: if false;
@@ -42,7 +120,10 @@ service cloud.firestore {
     // Eventos de analítica (visitas a la tienda, vistas de producto):
     // cualquier visitante puede generar uno, solo el dueño puede leerlos.
     match /events/{eventId} {
-      allow create: if true;
+      allow create: if request.resource.data.type in ['store_view', 'product_view'] &&
+        request.resource.data.businessId is string &&
+        request.resource.data.createdAt is number &&
+        request.resource.data.keys().hasOnly(['businessId', 'type', 'productId', 'createdAt']);
       allow read: if request.auth != null &&
         get(/databases/$(database)/documents/businesses/$(resource.data.businessId)).data.ownerId == request.auth.uid;
       allow update, delete: if false;
@@ -63,6 +144,57 @@ service cloud.firestore {
           get(/databases/$(database)/documents/businesses/$(resource.data.businessId)).data.ownerId == request.auth.uid) ||
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usageCount']) &&
           request.resource.data.usageCount == resource.data.usageCount + 1);
+    }
+
+    // Códigos de acceso premium. Cualquier usuario con sesión puede leer UN
+    // código si conoce su nombre (para canjearlo), pero solo un administrador
+    // puede listarlos, crearlos o borrarlos. El único cambio permitido a un
+    // usuario normal es sumar 1 al contador de usos de un código activo.
+    match /accessCodes/{codeId} {
+      allow get: if request.auth != null;
+      allow list, create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        request.auth != null &&
+        resource.data.active == true &&
+        resource.data.usedCount < resource.data.maxUses &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount']) &&
+        request.resource.data.usedCount == resource.data.usedCount + 1
+      );
+    }
+
+    // Datos de cobro (config/pagos): los ve cualquier usuario con sesión, para
+    // poder pagar su plan; solo el administrador los escribe.
+    match /config/{docId} {
+      allow get: if request.auth != null;
+      allow list: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Avisos de "ya pagué". Un aviso por negocio (id = id del negocio). Mandar
+    // uno NO activa nada: el administrador revisa el pago y activa el plan.
+    match /paymentRequests/{businessId} {
+      allow create, update: if ownsBusiness(businessId) &&
+        request.resource.data.businessId == businessId &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.plan in ['basico', 'emprendedor', 'negocio'] &&
+        request.resource.data.months is int &&
+        request.resource.data.months >= 1 &&
+        request.resource.data.months <= 12 &&
+        request.resource.data.businessName is string &&
+        request.resource.data.businessName.size() <= 200 &&
+        request.resource.data.amount is number &&
+        request.resource.data.keys().hasOnly(
+          ['businessId', 'businessName', 'ownerId', 'plan', 'months', 'amount', 'createdAt']);
+      allow get: if isAdmin() || (request.auth != null &&
+        (resource == null || resource.data.ownerId == request.auth.uid));
+      allow list, delete: if isAdmin();
+    }
+
+    // Lista de administradores: cada quien solo puede ver si ÉL es admin.
+    // Se edita únicamente desde la consola de Firebase.
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if false;
     }
   }
 }

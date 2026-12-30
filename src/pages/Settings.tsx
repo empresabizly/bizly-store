@@ -1,30 +1,28 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { doc, updateDoc } from 'firebase/firestore';
+import { Link, useSearchParams } from 'react-router-dom';
+import { storeAddress, waNumber } from '../utils/whatsapp';
+import { doc, updateDoc, getDoc, writeBatch, increment, arrayUnion } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
-import { BUSINESS_CATEGORIES } from '../types';
+import { BUSINESS_CATEGORIES, AccessCode } from '../types';
 import LogoUploader from '../components/LogoUploader';
 import CoverUploader from '../components/CoverUploader';
 import LockedFeature from '../components/LockedFeature';
 import DashboardNav from '../components/DashboardNav';
-import { getPlanFeatures, PLAN_FEATURES, PLAN_ORDER } from '../config/plans';
-import { extractDominantColor } from '../utils/extractDominantColor';
-import { ALL_ENGINES, EngineKey, SECTION_DEFS, DEFAULT_SECTION_ORDER, getSectionOrder } from '../config/storeTemplates';
+import { getPlanFeatures, getEffectivePlan, PLAN_FEATURES, PLAN_ORDER } from '../config/plans';
 
-type SubTab = 'identidad' | 'informacion' | 'diseno' | 'distribucion' | 'plan';
+type SubTab = 'identidad' | 'informacion' | 'plan';
 
 const SUB_TABS: { key: SubTab; label: string }[] = [
   { key: 'identidad', label: '🏪 Identidad' },
   { key: 'informacion', label: '📋 Información' },
-  { key: 'diseno', label: '🎨 Diseño' },
-  { key: 'distribucion', label: '🧩 Distribución' },
   { key: 'plan', label: '💳 Plan' },
 ];
 
 export default function Settings() {
   const { business, refreshBusiness } = useAuth();
-  const [subTab, setSubTab] = useState<SubTab>('identidad');
+  const [params] = useSearchParams();
+  const [subTab, setSubTab] = useState<SubTab>(params.get('tab') === 'plan' ? 'plan' : 'identidad');
 
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
@@ -35,32 +33,10 @@ export default function Settings() {
   const [whatsapp, setWhatsapp] = useState('');
   const [location, setLocation] = useState('');
   const [schedule, setSchedule] = useState('');
-  const [primaryColor, setPrimaryColor] = useState('#2E8B00');
-  const [templateEngine, setTemplateEngine] = useState<EngineKey | ''>('');
   const [instagram, setInstagram] = useState('');
   const [facebook, setFacebook] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [extractingColor, setExtractingColor] = useState(false);
-  const [colorError, setColorError] = useState('');
-  const [sectionOrderState, setSectionOrderState] = useState<string[]>(DEFAULT_SECTION_ORDER);
-  const [hiddenSectionsState, setHiddenSectionsState] = useState<string[]>([]);
-  const [savingSections, setSavingSections] = useState(false);
-  const [sectionsSaved, setSectionsSaved] = useState(false);
-
-  async function suggestColorFromLogo() {
-    if (!business?.logoUrl) return;
-    setExtractingColor(true);
-    setColorError('');
-    try {
-      const color = await extractDominantColor(business.logoUrl);
-      setPrimaryColor(color);
-    } catch {
-      setColorError('No se pudo leer el color del logo. Elige uno manualmente.');
-    } finally {
-      setExtractingColor(false);
-    }
-  }
 
   useEffect(() => {
     if (!business) return;
@@ -73,39 +49,64 @@ export default function Settings() {
     setWhatsapp(business.whatsapp);
     setLocation(business.location || '');
     setSchedule(business.schedule || '');
-    setPrimaryColor(business.primaryColor || '#2E8B00');
-    setTemplateEngine(business.templateEngine || '');
     setInstagram(business.socialLinks?.instagram || '');
     setFacebook(business.socialLinks?.facebook || '');
-    setSectionOrderState(getSectionOrder(business));
-    setHiddenSectionsState(business.hiddenSections || []);
   }, [business]);
 
-  function moveSection(index: number, direction: -1 | 1) {
-    setSectionOrderState((prev) => {
-      const next = [...prev];
-      const target = index + direction;
-      if (target < 0 || target >= next.length) return prev;
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
-  }
+  const [redeemInput, setRedeemInput] = useState('');
+  const [redeemMsg, setRedeemMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [redeeming, setRedeeming] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
-  function toggleSectionHidden(key: string) {
-    setHiddenSectionsState((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
-  }
-
-  async function saveDistribution() {
+  useEffect(() => {
     if (!business) return;
-    setSavingSections(true);
-    await updateDoc(doc(db, 'businesses', business.id), {
-      sectionOrder: sectionOrderState,
-      hiddenSections: hiddenSectionsState,
-    });
-    await refreshBusiness();
-    setSavingSections(false);
-    setSectionsSaved(true);
-    setTimeout(() => setSectionsSaved(false), 3000);
+    getDoc(doc(db, 'admins', business.ownerId))
+      .then((s) => setIsAdmin(s.exists()))
+      .catch(() => setIsAdmin(false));
+  }, [business]);
+
+  async function handleRedeem() {
+    if (!business) return;
+    const code = redeemInput.trim().toUpperCase();
+    if (!code) return;
+    setRedeeming(true);
+    setRedeemMsg(null);
+    try {
+      const codeRef = doc(db, 'accessCodes', code);
+      const snap = await getDoc(codeRef);
+      if (!snap.exists()) {
+        setRedeemMsg({ ok: false, text: 'Ese código no existe.' });
+      } else {
+        const data = snap.data() as AccessCode;
+        if (!data.active) {
+          setRedeemMsg({ ok: false, text: 'Este código ya no está activo.' });
+        } else if (data.usedCount >= data.maxUses) {
+          setRedeemMsg({ ok: false, text: 'Este código ya alcanzó su límite de usos.' });
+        } else if ((business.redeemedCodes || []).includes(code)) {
+          setRedeemMsg({ ok: false, text: 'Ya canjeaste este código antes.' });
+        } else {
+          const expiresAt = Date.now() + data.durationDays * 24 * 60 * 60 * 1000;
+          const batch = writeBatch(db);
+          batch.update(codeRef, { usedCount: increment(1) });
+          batch.update(doc(db, 'businesses', business.id), {
+            plan: data.plan,
+            planExpiresAt: expiresAt,
+            redeemedCodes: arrayUnion(code),
+            lastRedeemedCode: code,
+          });
+          await batch.commit();
+          await refreshBusiness();
+          setRedeemInput('');
+          setRedeemMsg({
+            ok: true,
+            text: `¡Listo! Tienes el plan ${PLAN_FEATURES[data.plan].label} por ${data.durationDays} días.`,
+          });
+        }
+      }
+    } catch {
+      setRedeemMsg({ ok: false, text: 'No se pudo canjear el código. Intenta de nuevo.' });
+    }
+    setRedeeming(false);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -120,11 +121,9 @@ export default function Settings() {
       tagline,
       aboutText,
       deliveryInfo,
-      whatsapp,
+      whatsapp: waNumber(whatsapp),
       location,
       schedule,
-      primaryColor,
-      templateEngine: templateEngine || null,
       socialLinks: { instagram, facebook },
     });
     await refreshBusiness();
@@ -146,9 +145,9 @@ export default function Settings() {
       <DashboardNav active="configuracion" />
 
       <main className="max-w-2xl mx-auto px-6 py-8">
-        <h2 className="font-heading text-lg font-semibold mb-1">Constructor de tu tienda</h2>
+        <h2 className="font-heading text-lg font-semibold mb-1">Configuración de tu tienda</h2>
         <p className="text-xs text-black/40 mb-5">
-          Ajusta la identidad, información y diseño de tu tienda pública.
+          Tu logo, tus datos y tu plan. Los colores y el diseño están en la pestaña Diseño.
         </p>
 
         <div className="flex gap-2 mb-6 overflow-x-auto no-scrollbar">
@@ -199,7 +198,7 @@ export default function Settings() {
                 required
               />
               <p className="text-xs text-black/30 mt-1">
-                Tu enlace sigue siendo bizly.store/{business.slug} (no cambia aunque edites el nombre).
+                Tu enlace sigue siendo {storeAddress(business.slug)} (no cambia aunque edites el nombre).
               </p>
             </div>
 
@@ -264,7 +263,7 @@ export default function Settings() {
             </div>
 
             <div>
-              <label className="text-sm font-medium">WhatsApp (con código de país)</label>
+              <label className="text-sm font-medium">WhatsApp (10 dígitos)</label>
               <input
                 className="w-full mt-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-bizly-green"
                 value={whatsapp}
@@ -323,187 +322,80 @@ export default function Settings() {
           </form>
         )}
 
-        {/* DISEÑO */}
-        {subTab === 'diseno' && (
-          <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm p-5 space-y-5">
-            <div>
-              <label className="text-sm font-medium">Color de marca</label>
-              <div className="flex items-center gap-3 mt-1">
-                <input
-                  type="color"
-                  value={primaryColor}
-                  onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="w-12 h-10 rounded-lg border cursor-pointer"
-                />
-                <span className="text-xs text-black/40">
-                  Se usa en botones, precios y acentos de tu tienda pública.
-                </span>
-              </div>
-              {business.logoUrl && (
-                <button
-                  type="button"
-                  onClick={suggestColorFromLogo}
-                  disabled={extractingColor}
-                  className="mt-2 text-xs text-bizly-green font-medium disabled:opacity-60"
-                >
-                  {extractingColor ? 'Analizando tu logo...' : '🎨 Sugerir color a partir de mi logo'}
-                </button>
-              )}
-              {colorError && <p className="text-xs text-red-600 mt-1">{colorError}</p>}
-            </div>
-
-            <div>
-              <label className="text-sm font-medium">Plantilla de tienda</label>
-              <select
-                value={templateEngine}
-                onChange={(e) => setTemplateEngine(e.target.value as EngineKey | '')}
-                className="w-full mt-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-bizly-green bg-white"
-              >
-                <option value="">Automático (según tu categoría)</option>
-                {Object.values(ALL_ENGINES).map((e) => (
-                  <option key={e.key} value={e.key}>
-                    {e.engineName}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-black/30 mt-1">
-                Por ejemplo, "Alimentos y restaurantes" usa Bizly Food (fotos grandes) por
-                default, pero si tienes un restaurante con menú extenso, Bizly Restaurante
-                (estilo lista, como Uber Eats) puede quedarte mejor.
-              </p>
-            </div>
-
-            <div className="border rounded-xl p-4">
-              <p className="text-xs text-black/40 mb-2">Vista previa</p>
-              <div className="flex items-center gap-3">
-                <div
-                  className="w-12 h-12 rounded-full flex items-center justify-center text-white font-heading font-bold"
-                  style={{ backgroundColor: primaryColor }}
-                >
-                  {business.name.charAt(0).toUpperCase()}
-                </div>
-                <button
-                  type="button"
-                  className="px-4 py-2 rounded-full text-white text-sm font-semibold"
-                  style={{ backgroundColor: primaryColor }}
-                >
-                  Botón de ejemplo
-                </button>
-              </div>
-            </div>
-
-            <div className="text-xs text-black/40 bg-black/[0.02] rounded-lg p-3">
-              El diseño general de tu tienda (Menú, Boutique, Catálogo técnico, etc.) se ajusta
-              automáticamente según la categoría que elegiste en la pestaña "Información".
-            </div>
-
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full py-3 rounded-full bg-bizly-green text-white font-semibold disabled:opacity-60"
-            >
-              {saving ? 'Guardando...' : saved ? '✓ Guardado' : 'Guardar cambios'}
-            </button>
-          </form>
-        )}
-
-        {/* DISTRIBUCIÓN */}
-        {subTab === 'distribucion' && (
-          <div className="bg-white rounded-xl shadow-sm p-5">
-            <h3 className="text-sm font-semibold mb-1">Orden de secciones</h3>
-            <p className="text-xs text-black/40 mb-4">
-              Cambia el orden en que aparecen las secciones de contenido en tu tienda pública
-              (el encabezado, buscador, categorías y pie de página siempre se quedan fijos).
-              Las secciones vacías (sin productos que cumplan la condición) no se muestran
-              aunque estén activadas.
-            </p>
-
-            <div className="space-y-2">
-              {sectionOrderState.map((key, index) => {
-                const def = SECTION_DEFS.find((s) => s.key === key);
-                if (!def) return null;
-                const hidden = hiddenSectionsState.includes(key);
-                return (
-                  <div
-                    key={key}
-                    className={`flex items-center gap-3 border rounded-lg px-3 py-2.5 ${
-                      hidden ? 'bg-black/[0.02] opacity-60' : 'bg-white'
-                    }`}
-                  >
-                    <div className="flex flex-col">
-                      <button
-                        type="button"
-                        onClick={() => moveSection(index, -1)}
-                        disabled={index === 0}
-                        className="text-black/40 disabled:opacity-20 text-xs leading-none py-0.5"
-                      >
-                        ▲
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveSection(index, 1)}
-                        disabled={index === sectionOrderState.length - 1}
-                        className="text-black/40 disabled:opacity-20 text-xs leading-none py-0.5"
-                      >
-                        ▼
-                      </button>
-                    </div>
-                    <span className="flex-1 text-sm font-medium">{def.label}</span>
-                    {def.canHide ? (
-                      <button
-                        type="button"
-                        onClick={() => toggleSectionHidden(key)}
-                        className="text-xs font-medium text-bizly-green shrink-0"
-                      >
-                        {hidden ? 'Mostrar' : 'Ocultar'}
-                      </button>
-                    ) : (
-                      <span className="text-[10px] text-black/30 shrink-0">Siempre visible</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={saveDistribution}
-              disabled={savingSections}
-              className="w-full mt-5 py-3 rounded-full bg-bizly-green text-white font-semibold disabled:opacity-60"
-            >
-              {savingSections ? 'Guardando...' : sectionsSaved ? '✓ Guardado' : 'Guardar orden'}
-            </button>
-          </div>
-        )}
-
         {/* PLAN */}
         {subTab === 'plan' && (
           <div className="bg-white rounded-xl shadow-sm p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <p className="font-semibold">{getPlanFeatures(business).label}</p>
-                <p className="text-xs text-black/40">{getPlanFeatures(business).price}</p>
+                <p className="font-semibold">{PLAN_FEATURES[getEffectivePlan(business)].label}</p>
+                <p className="text-xs text-black/40">{PLAN_FEATURES[getEffectivePlan(business)].price}</p>
+                {business.planExpiresAt && business.planExpiresAt > Date.now() && (
+                  <p className="text-xs text-bizly-green font-medium mt-1">
+                    Vence el {new Date(business.planExpiresAt).toLocaleDateString('es-MX')}
+                  </p>
+                )}
+                {business.planExpiresAt && business.planExpiresAt <= Date.now() && (
+                  <p className="text-xs text-red-500 font-medium mt-1">
+                    Tu plan venció el {new Date(business.planExpiresAt).toLocaleDateString('es-MX')}
+                  </p>
+                )}
               </div>
-              <Link to="/#planes" className="text-xs text-bizly-green font-medium">
-                Ver todos los planes
-              </Link>
             </div>
             <div className="space-y-2 text-sm">
               {PLAN_ORDER.map((p) => (
                 <div
                   key={p}
                   className={`flex items-center justify-between px-3 py-2 rounded-lg ${
-                    p === business.plan ? 'bg-bizly-green/10 border border-bizly-green' : 'bg-black/[0.02]'
+                    p === getEffectivePlan(business) ? 'bg-bizly-green/10 border border-bizly-green' : 'bg-black/[0.02]'
                   }`}
                 >
-                  <span className={p === business.plan ? 'font-semibold' : ''}>{PLAN_FEATURES[p].label}</span>
+                  <span className={p === getEffectivePlan(business) ? 'font-semibold' : ''}>{PLAN_FEATURES[p].label}</span>
                   <span className="text-xs text-black/40">{PLAN_FEATURES[p].price}</span>
                 </div>
               ))}
             </div>
-            <p className="text-xs text-black/30 mt-3">
-              El cobro real de planes todavía no está activo — por ahora, contáctanos para cambiar tu plan manualmente.
-            </p>
+
+            <Link
+              to="/dashboard/plan"
+              className="block mt-4 text-center py-3 rounded-full bg-bizly-green text-white text-sm font-semibold"
+            >
+              Cambiar o renovar plan
+            </Link>
+
+            <div className="border-t mt-5 pt-5">
+              <p className="text-sm font-semibold mb-1">🎁 ¿Tienes un código de acceso?</p>
+              <p className="text-xs text-black/40 mb-3">
+                Canjéalo para probar un plan premium por tiempo limitado.
+              </p>
+              <div className="flex gap-2">
+                <input
+                  value={redeemInput}
+                  onChange={(e) => setRedeemInput(e.target.value)}
+                  placeholder="Ej. AMIGO15"
+                  className="flex-1 min-w-0 px-3 py-2 border rounded-lg text-sm uppercase focus:outline-none focus:ring-2 focus:ring-bizly-green"
+                />
+                <button
+                  type="button"
+                  onClick={handleRedeem}
+                  disabled={redeeming || !redeemInput.trim()}
+                  className="px-4 py-2 rounded-lg bg-bizly-dark text-white text-xs font-semibold disabled:opacity-50 shrink-0"
+                >
+                  {redeeming ? '...' : 'Canjear'}
+                </button>
+              </div>
+              {redeemMsg && (
+                <p className={`text-xs mt-2 ${redeemMsg.ok ? 'text-bizly-green' : 'text-red-600'}`}>{redeemMsg.text}</p>
+              )}
+            </div>
+
+            {isAdmin && (
+              <Link
+                to="/dashboard/admin"
+                className="block mt-4 text-center py-2.5 rounded-full bg-black/5 text-xs font-semibold"
+              >
+                🛠️ Panel de administrador
+              </Link>
+            )}
           </div>
         )}
       </main>
