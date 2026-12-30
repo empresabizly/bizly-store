@@ -45,7 +45,7 @@ export function Price({ product, className = '' }: { product: Product; className
 /** Foto de producto. Sin foto, una inicial con la letra de la tienda en vez de "Sin imagen". */
 export function Photo({ src, name, width, className = '', eager }: { src?: string; name: string; width: number; className?: string; eager?: boolean }) {
   return src ? (
-    <img src={sized(src, width)} alt={name} loading={eager ? 'eager' : 'lazy'} className={`w-full h-full object-cover ${className}`} />
+    <img src={sized(src, width)} alt={name} loading={eager ? 'eager' : 'lazy'} className={`st-photo w-full h-full object-cover ${className}`} />
   ) : (
     <span aria-hidden className={`w-full h-full flex items-center justify-center font-heading text-6xl st-muted opacity-40 ${className}`}>
       {name.charAt(0).toUpperCase()}
@@ -72,6 +72,20 @@ const PATHS: Record<string, ReactNode> = {
   chat: <path d="M4 20l1.3-4A8 8 0 118.4 19z" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
+  back: <path d="M15 5l-7 7 7 7" />,
+  next: <path d="M9 5l7 7-7 7" />,
+  pin: (
+    <>
+      <path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z" />
+      <circle cx="12" cy="9.5" r="2.3" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7v5l3.5 2" />
+    </>
+  ),
   down: <path d="M6 9l6 6 6-6" />,
 };
 

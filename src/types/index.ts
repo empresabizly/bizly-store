@@ -32,6 +32,7 @@ export interface Business {
   lastRedeemedCode?: string;
   trialUsed?: boolean; // ya usó su prueba gratis (no la puede repetir)
   design?: StoreDesign;
+  studio?: StudioConfig | null; // diseño hecho en BIZLY STUDIO (plan Negocio)
   domainRequest?: string | null; // dominio propio que pidió conectar
   customDomain?: string | null; // dominio ya conectado (solo lo escribe el administrador)
   createdAt: number;
@@ -48,6 +49,71 @@ export interface StoreDesign {
   banner?: { title?: string; text?: string; button?: string; imageUrl?: string; imageId?: string };
   gallery?: { url: string; id: string }[];
   faq?: { q: string; a: string }[];
+}
+
+// ---------- BIZLY STUDIO ----------
+// Una "receta" describe una tienda completa: menú, secciones, tarjetas, estilo y
+// pie. Los 4 motores son recetas fijas (config/recipes.ts); Studio guarda la suya
+// aquí, dentro del negocio, así que nunca se mezcla con la de otra tienda.
+export type SectionType =
+  | 'portada' | 'categorias' | 'productos' | 'historia' | 'banner'
+  | 'puntos' | 'galeria' | 'preguntas' | 'informacion';
+export type Tone = 'base' | 'suave' | 'oscuro' | 'marca';
+export type NavLayout = 'linea' | 'centrado' | 'minimo' | 'barra' | 'categorias';
+export type FooterLayout = 'columnas' | 'grande' | 'centrado';
+export type CardKind = 'limpia' | 'boutique' | 'platillo' | 'ficha' | 'sobrepuesta' | 'marco';
+export type HeadStyle = 'izquierda' | 'centrado' | 'linea' | 'gigante';
+
+export interface StudioSection {
+  id: string;
+  type: SectionType;
+  layout: string;
+  hidden?: boolean;
+  title?: string;
+  text?: string;
+  button?: string;
+  tone?: Tone;
+  head?: HeadStyle; // si falta, usa el de toda la tienda
+  source?: string; // productos: todos | destacados | nuevos | ofertas | cat:<nombre>
+  limit?: number;
+  columns?: 2 | 3 | 4;
+  items?: { t: string; d: string }[]; // puntos
+  imageUrl?: string;
+  imageId?: string;
+  auto?: boolean; // se esconde sola cuando repetiría los mismos productos
+  slot?: string; // sección clásica que representa (orden guardado en sectionOrder)
+}
+
+export interface StudioStyle {
+  background: string;
+  ink?: string; // color del texto; si falta, se calcula
+  dark?: string; // color de las secciones oscuras
+  headingFont: string; // claves de config/fonts.ts
+  bodyFont: string;
+  headingWeight: number;
+  titleSize: 's' | 'm' | 'l' | 'xl';
+  spacing: 'compacto' | 'normal' | 'amplio';
+  corners: 'recto' | 'suave' | 'redondo';
+  borders: 'ninguno' | 'fino' | 'marcado';
+  shadow: 'ninguna' | 'suave' | 'fuerte';
+  buttons: 'recto' | 'suave' | 'redondo';
+  buttonFill: 'solido' | 'contorno' | 'subrayado';
+  photo: 'cuadrada' | 'vertical' | 'horizontal' | 'alta';
+  photoEffect: 'natural' | 'calida' | 'grises' | 'contraste';
+}
+
+export interface Recipe {
+  nav: { layout: NavLayout; tone: Tone };
+  footer: { layout: FooterLayout; tone: Tone };
+  card: CardKind;
+  head: HeadStyle;
+  style: StudioStyle;
+  sections: StudioSection[];
+}
+
+export interface StudioConfig extends Recipe {
+  active: boolean; // false = la tienda usa el diseño normal, sin borrar este
+  preset?: string;
 }
 
 // Datos de cobro que el administrador escribe en su panel (config/pagos).

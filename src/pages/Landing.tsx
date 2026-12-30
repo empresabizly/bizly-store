@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { PRESETS } from '../config/recipes';
+import { PresetThumb } from '../studio/Thumbs';
 import { PLAN_FEATURES, PLAN_ORDER, TRIAL_DAYS } from '../config/plans';
 
 export default function Landing() {
@@ -50,6 +52,28 @@ export default function Landing() {
               <p className="mt-2 text-sm text-black/60">{s.desc}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Studio */}
+      <section className="bg-bizly-dark text-white">
+        <div className="max-w-6xl mx-auto px-6 py-16 lg:py-24 grid lg:grid-cols-[1fr_1.3fr] gap-10 lg:gap-16 items-center">
+          <div>
+            <h2 className="font-heading text-3xl lg:text-4xl font-bold tracking-tight">BIZLY STUDIO</h2>
+            <p className="mt-3 text-xl">Tu tienda. Tu identidad. Tu diseño.</p>
+            <p className="mt-5 text-white/75 leading-relaxed max-w-md">
+              Con Bizly Store creas tu tienda. Con Studio la diseñas: eliges una estructura, mueves y agregas secciones, y ves el
+              resultado en teléfono, tablet y computadora antes de publicarlo. Incluido en el plan {PLAN_FEATURES.negocio.label}.
+            </p>
+          </div>
+          <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {PRESETS.map((p) => (
+              <li key={p.key} className="bg-white text-bizly-ink">
+                <PresetThumb preset={p} accent="#2E8B00" />
+                <p className="px-3 py-2 text-sm font-medium border-t border-black/10">{p.label}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

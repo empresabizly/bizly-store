@@ -21,7 +21,8 @@ h1, h2, h3, h4 {
 }
 
 /* ---------- Tienda pública ----------
-   Los colores y letras los pone Store.tsx con cssVars() de config/design.ts. */
+   Todo sale de variables que cada tienda pone en su propio contenedor
+   (styleVars y toneVars en config/studio.ts): nada se comparte entre tiendas. */
 .store-root {
   background-color: var(--store-bg);
   color: var(--ink);
@@ -63,8 +64,40 @@ h1, h2, h3, h4 {
   transition: opacity 0.15s;
 }
 .st-button:hover:not(:disabled) { opacity: 0.88; }
+/* Botón principal: relleno, contorno o solo texto, según la tienda. */
+.st-cta { padding: 1rem clamp(1.25rem, 3vw, 2rem); text-align: center; background-color: var(--accent); color: var(--accent-on); border: 1.5px solid var(--accent); }
+[data-fill='contorno'] .st-cta { background-color: transparent; color: var(--ink); border-color: var(--ink); }
+[data-fill='contorno'] .st-cta:hover { background-color: var(--ink); color: var(--store-bg); opacity: 1; }
+[data-fill='subrayado'] .st-cta { background-color: transparent; color: var(--ink); border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; padding: 0.35rem 0; }
 .st-button-outline { border: 1px solid var(--ink); }
 .st-button-outline:hover:not(:disabled) { opacity: 1; background-color: var(--ink); color: var(--store-bg); }
 
 .store-root :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 summary::-webkit-details-marker { display: none; }
+
+/* Secciones y tonos */
+.st-tone { background-color: var(--store-bg); color: var(--ink); }
+.st-sec { padding-block: var(--space); }
+.st-corner { border-radius: var(--corner); }
+.st-card { border: var(--card-line) solid var(--line); box-shadow: var(--card-shadow); border-radius: var(--corner); }
+[data-borders='marcado'] .st-card { border-color: var(--ink); }
+
+/* Escala de títulos: la tienda elige peso y tamaño una sola vez */
+.st-h0, .st-h1, .st-h2, .st-h3 { font-family: var(--store-heading); font-weight: var(--title-weight); text-wrap: balance; overflow-wrap: break-word; }
+.st-h0 { font-size: calc(clamp(3.4rem, 13vw, 12rem) * var(--title-scale)); line-height: 0.92; letter-spacing: -0.02em; }
+.st-h1 { font-size: calc(clamp(2.7rem, 7vw, 6.25rem) * var(--title-scale)); line-height: 1; letter-spacing: -0.015em; }
+.st-h2 { font-size: calc(clamp(1.9rem, 3.7vw, 3.35rem) * var(--title-scale)); line-height: 1.08; letter-spacing: -0.01em; }
+.st-h3 { font-size: calc(clamp(1.25rem, 1.9vw, 1.7rem) * (0.55 + 0.45 * var(--title-scale))); line-height: 1.2; }
+
+/* Tratamiento de fotografías */
+[data-photo='calida'] .st-photo { filter: sepia(0.22) saturate(1.12); }
+[data-photo='contraste'] .st-photo { filter: contrast(1.16) saturate(1.08); }
+[data-photo='grises'] .st-photo { filter: grayscale(1) contrast(1.05); }
+
+.st-rail { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.st-rail::-webkit-scrollbar { display: none; }
+.st-rail > * { scroll-snap-align: start; flex-shrink: 0; }
+
+/* Vista previa de Studio: se toca una sección para editarla */
+[data-studio] [data-section] { cursor: pointer; position: relative; }
+[data-studio] [data-section]:hover::after { content: ''; position: absolute; inset: 0; border: 2px dashed #2E8B00; pointer-events: none; z-index: 39; }

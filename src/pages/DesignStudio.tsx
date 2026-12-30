@@ -22,12 +22,14 @@ import {
   MAX_GALLERY,
   PHOTOS,
   backgroundColor,
-  loadFont,
   readableAccent,
   requiredLevel,
   textOn,
 } from '../config/design';
-import { ALL_ENGINES, EngineKey, SECTION_DEFS, THEMES, ThemeKey, getSectionOrder } from '../config/storeTemplates';
+import { fontFamily, loadFonts } from '../config/fonts';
+import { ENGINE_RECIPES } from '../config/recipes';
+import { ALL_ENGINES, EngineKey, SECTION_DEFS, THEMES, ThemeKey, getSectionOrder, getStoreEngine } from '../config/storeTemplates';
+import { SectionThumb } from '../studio/Thumbs';
 import { storePath } from '../config/site';
 import { extractDominantColor } from '../utils/extractDominantColor';
 import { deleteCloudinaryImage } from '../cloudinary/deleteImage';
@@ -102,7 +104,7 @@ export default function DesignStudio() {
 
   // Las muestras de letra necesitan sus tipografías.
   useEffect(() => {
-    (Object.keys(FONTS) as (keyof typeof FONTS)[]).forEach(loadFont);
+    loadFonts(Object.values(FONTS).map((f) => f.heading));
   }, []);
 
   function sendDraft() {
@@ -110,7 +112,8 @@ export default function DesignStudio() {
     frame.current?.contentWindow?.postMessage(
       {
         type: 'bizly-design',
-        draft: { ...draft, templateEngine: draft.templateEngine || undefined, coverUrl: business.coverUrl },
+        // studio: null para ver aquí el diseño normal, aunque la tienda use BIZLY STUDIO.
+        draft: { ...draft, templateEngine: draft.templateEngine || undefined, coverUrl: business.coverUrl, studio: null },
       },
       window.location.origin
     );
@@ -214,6 +217,8 @@ export default function DesignStudio() {
     }
   }
 
+  const engineStyle = ENGINE_RECIPES[getStoreEngine({ ...business, templateEngine: draft.templateEngine || undefined }).key].style;
+  const usesStudio = level >= 3 && !!business.studio?.active;
   const banner = design.banner || {};
   const gallery = design.gallery || [];
   const faq = design.faq || [];
@@ -243,6 +248,22 @@ export default function DesignStudio() {
               Prueba todo lo que quieras: tus clientes no ven nada hasta que lo publiques.
             </p>
           </div>
+
+          <Link to="/dashboard/diseno/studio" className="block bg-bizly-dark text-white rounded-xl overflow-hidden">
+            <span className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6">
+              <span>
+                <span className="block font-heading text-xl font-bold tracking-tight">BIZLY STUDIO</span>
+                <span className="block text-sm text-white/75 mt-1 max-w-sm">
+                  {usesStudio
+                    ? 'Tu tienda usa el diseño que hiciste en Studio. Lo que cambies en esta página no se verá mientras Studio esté encendido.'
+                    : 'Tu tienda. Tu identidad. Tu diseño. Arma tu página sección por sección.'}
+                </span>
+              </span>
+              <span className="shrink-0 self-start px-5 py-2.5 rounded-lg bg-white text-bizly-dark text-sm font-semibold">
+                {usesStudio ? 'Seguir editando' : level >= 3 ? 'Abrir Studio' : 'Probar Studio'}
+              </span>
+            </span>
+          </Link>
 
           <Panel title="Diseños listos" hint="Elige uno y queda completo. Después cambias lo que quieras." min={2} level={level} open>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -291,19 +312,26 @@ export default function DesignStudio() {
                 {colorError && <p className="text-xs text-red-600">{colorError}</p>}
               </div>
             </div>
-            <Label>Cómo se acomodan tus productos</Label>
-            <select
-              value={draft.templateEngine}
-              onChange={(e) => patch({ templateEngine: e.target.value as EngineKey | '' })}
-              className={inputClass}
-            >
-              <option value="">Automático, según lo que vendes</option>
+            <Label>Plantilla de tu tienda</Label>
+            <div className="grid grid-cols-2 gap-2">
               {Object.values(ALL_ENGINES).map((e) => (
-                <option key={e.key} value={e.key}>
-                  {e.engineName}
-                </option>
+                <button
+                  key={e.key}
+                  onClick={() => patch({ templateEngine: e.key })}
+                  className={optionClass(draft.templateEngine === e.key)}
+                >
+                  <SectionThumb type="portada" layout={ENGINE_RECIPES[e.key].sections[0].layout} accent={draft.primaryColor} />
+                  <span className="block text-sm font-semibold mt-2.5">{e.engineName}</span>
+                  <span className="block text-xs text-black/60 mt-0.5">{e.hint}</span>
+                </button>
               ))}
-            </select>
+            </div>
+            <button
+              onClick={() => patch({ templateEngine: '' })}
+              className={`mt-2 w-full text-sm font-medium ${optionClass(!draft.templateEngine)}`}
+            >
+              Automática, según lo que vendes
+            </button>
           </Panel>
 
           <Panel title="Orden de las secciones" min={0} level={level}>
@@ -370,9 +398,15 @@ export default function DesignStudio() {
           <Panel title="Letra, fondo y encabezado" min={2} level={level}>
             <Label first>Tipo de letra</Label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <button onClick={() => patchDesign({ font: undefined })} className={optionClass(!design.font)}>
+                <span className="block text-lg leading-tight truncate" style={{ fontFamily: fontFamily(engineStyle.headingFont) }}>
+                  {business.name}
+                </span>
+                <span className="text-xs text-black/50">La de tu plantilla</span>
+              </button>
               {(Object.keys(FONTS) as (keyof typeof FONTS)[]).map((k) => (
-                <button key={k} onClick={() => patchDesign({ font: k })} className={optionClass((design.font || 'clasica') === k)}>
-                  <span className="block text-lg leading-tight truncate" style={{ fontFamily: FONTS[k].heading }}>
+                <button key={k} onClick={() => patchDesign({ font: k })} className={optionClass(design.font === k)}>
+                  <span className="block text-lg leading-tight truncate" style={{ fontFamily: fontFamily(FONTS[k].heading) }}>
                     {business.name}
                   </span>
                   <span className="text-xs text-black/50">{FONTS[k].label}</span>
@@ -381,20 +415,30 @@ export default function DesignStudio() {
             </div>
             <Label>Fondo</Label>
             <div className="flex flex-wrap gap-2">
+              <Swatch
+                label="Plantilla"
+                color={engineStyle.background}
+                selected={!design.background}
+                onClick={() => patchDesign({ background: undefined })}
+              />
               {(Object.keys(BACKGROUNDS) as (keyof typeof BACKGROUNDS)[]).map((k) => (
                 <Swatch
                   key={k}
                   label={BACKGROUNDS[k].label}
                   color={BACKGROUNDS[k].color}
-                  selected={(design.background || 'crema') === k}
+                  selected={design.background === k}
                   onClick={() => patchDesign({ background: k })}
                 />
               ))}
             </div>
             <Label>Encabezado</Label>
             <div className="grid grid-cols-2 gap-2">
+              <button onClick={() => patchDesign({ header: undefined })} className={optionClass(!design.header)}>
+                <span className="block text-sm font-semibold">El de tu plantilla</span>
+                <span className="text-xs text-black/50">La portada propia de tu giro</span>
+              </button>
               {(Object.keys(HEADERS) as (keyof typeof HEADERS)[]).map((k) => (
-                <button key={k} onClick={() => patchDesign({ header: k })} className={optionClass((design.header || 'tarjeta') === k)}>
+                <button key={k} onClick={() => patchDesign({ header: k })} className={optionClass(design.header === k)}>
                   <span className="block text-sm font-semibold">{HEADERS[k].label}</span>
                   <span className="text-xs text-black/50">{HEADERS[k].hint}</span>
                 </button>
@@ -714,7 +758,7 @@ function Swatch({ label, color, selected, onClick }: { label: string; color: str
 
 /** Miniatura hecha con la letra, el fondo y el botón reales de cada diseño. */
 function LookCard({ look, selected, onClick }: { look: Look; selected: boolean; onClick: () => void }) {
-  const bg = backgroundColor(look.design);
+  const bg = backgroundColor(look.design)!;
   return (
     <button onClick={onClick} className="text-left self-start">
       <span
@@ -723,7 +767,7 @@ function LookCard({ look, selected, onClick }: { look: Look; selected: boolean; 
       >
         <span
           className="text-xl font-bold leading-none"
-          style={{ fontFamily: FONTS[look.design.font!].heading, color: readableAccent(look.color, bg) }}
+          style={{ fontFamily: fontFamily(FONTS[look.design.font!].heading), color: readableAccent(look.color, bg) }}
         >
           {look.label}
         </span>

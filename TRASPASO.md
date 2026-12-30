@@ -10,7 +10,11 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
 ## Dónde está cada cosa
 - `src/config/plans.ts`: precios, límites, días de prueba y lo que promete cada plan.
 - `src/config/design.ts`: los 8 diseños, letras, fondos, encabezados y qué plan pide cada opción.
-- `src/pages/Store.tsx` y `src/store/`: la tienda pública (menú, portada, colecciones, producto, carrito, pie).
+- `src/pages/Store.tsx`: solo conecta las piezas de la tienda pública. Datos en `src/store/useStoreData.ts`, carrito y pedido en `src/store/useCart.ts`, secciones en `src/store/sections/`.
+- `src/config/recipes.ts`: recetas de los 4 motores (Fashion, Food, Restaurante, Business) y los 8 diseños de BIZLY STUDIO. `resolveRecipe()` decide cuál ve el público según el plan.
+- `src/config/studio.ts`: catálogo de composiciones, tarjetas, tonos y estilo; `normalize()` repara configuraciones dañadas. `src/config/fonts.ts`: tipografías.
+- `src/pages/Studio.tsx` y `src/studio/`: editor BIZLY STUDIO (plan Negocio). Se guarda en `businesses/{id}.studio`; no necesita reglas nuevas de Firestore.
+- Para agregar una composición: componente en `src/store/sections/`, clave en `studio.ts` y miniatura en `src/studio/wireframes.ts`.
 - `functions/[[path]].js` y `functions/_tienda.js`: foto y nombre de la tienda al compartir el enlace por WhatsApp (solo en Cloudflare).
 - `src/config/site.ts`: enlaces de las tiendas, palabras reservadas y dominios de la plataforma.
 - `src/components/PanelLayout.tsx`: marco del panel del dueño (menú lateral).

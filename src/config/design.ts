@@ -20,38 +20,14 @@ export type PhotoKey = NonNullable<StoreDesign['photo']>;
 export const MAX_GALLERY = 6;
 export const MAX_FAQ = 6;
 
-export const FONTS: Record<FontKey, { label: string; heading: string; body: string; google: string }> = {
-  clasica: { label: 'Clásica', heading: "'Poppins', sans-serif", body: "'Inter', sans-serif", google: '' },
-  editorial: {
-    label: 'Editorial',
-    heading: "'Playfair Display', serif",
-    body: "'Lato', sans-serif",
-    google: 'family=Playfair+Display:wght@500;700;900&family=Lato:wght@400;700',
-  },
-  lujo: {
-    label: 'Lujo',
-    heading: "'Cormorant Garamond', serif",
-    body: "'Montserrat', sans-serif",
-    google: 'family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700',
-  },
-  impacto: {
-    label: 'Impacto',
-    heading: "'Archivo Black', sans-serif",
-    body: "'Archivo', sans-serif",
-    google: 'family=Archivo+Black&family=Archivo:wght@400;500;600;700',
-  },
-  dulce: {
-    label: 'Dulce',
-    heading: "'Fredoka', sans-serif",
-    body: "'Nunito', sans-serif",
-    google: 'family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700',
-  },
-  artesanal: {
-    label: 'Artesanal',
-    heading: "'Bitter', serif",
-    body: "'Karla', sans-serif",
-    google: 'family=Bitter:wght@500;600;700;800&family=Karla:wght@400;500;700',
-  },
+/** Parejas de letras listas (las familias viven en fonts.ts). */
+export const FONTS: Record<FontKey, { label: string; heading: string; body: string; weight: number }> = {
+  clasica: { label: 'Clásica', heading: 'poppins', body: 'inter', weight: 700 },
+  editorial: { label: 'Editorial', heading: 'playfair', body: 'lato', weight: 700 },
+  lujo: { label: 'Lujo', heading: 'cormorant', body: 'montserrat', weight: 600 },
+  impacto: { label: 'Impacto', heading: 'archivo-black', body: 'archivo', weight: 400 },
+  dulce: { label: 'Dulce', heading: 'fredoka', body: 'nunito', weight: 600 },
+  artesanal: { label: 'Artesanal', heading: 'bitter', body: 'karla', weight: 700 },
 };
 
 export const BACKGROUNDS: Record<Exclude<BackgroundKey, 'propio'>, { label: string; color: string }> = {
@@ -152,6 +128,12 @@ export function allowedDesign(design: StoreDesign | undefined, level: DesignLeve
     out.gallery = d.gallery;
     out.faq = d.faq;
   }
+  // Las opciones clásicas son gratis aunque las demás de su grupo no lo sean.
+  if (level < 2) {
+    if (d.font === 'clasica') out.font = d.font;
+    if (d.background === 'crema') out.background = d.background;
+    if (d.header === 'tarjeta') out.header = d.header;
+  }
   return out;
 }
 
@@ -193,44 +175,24 @@ export function readableAccent(accent: string, background: string): string {
   for (let i = 0; i < 20 && contrast(c, bg) < 4.5; i++) {
     c = c.map((v) => Math.round(v + (target - v) * 0.1));
   }
-  return `rgb(${c.join(',')})`;
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 }
 
-export function backgroundColor(design: StoreDesign): string {
+/** Mezcla dos colores; amount = cuánto entra del segundo (0 a 1). */
+export function mix(a: string, b: string, amount: number): string {
+  const [x, y] = [toRgb(a), toRgb(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * amount).toString(16).padStart(2, '0')).join('');
+}
+
+export function contrastRatio(a: string, b: string): number {
+  return contrast(toRgb(a), toRgb(b));
+}
+
+/** Color del fondo elegido; undefined = el de la plantilla. */
+export function backgroundColor(design: StoreDesign): string | undefined {
+  if (!design.background) return undefined;
   if (design.background === 'propio') {
     return /^#[0-9a-f]{6}$/i.test(design.customBackground || '') ? design.customBackground! : BACKGROUNDS.crema.color;
   }
-  return (BACKGROUNDS[design.background || 'crema'] || BACKGROUNDS.crema).color;
-}
-
-export function cssVars(design: StoreDesign, accent: string): Record<string, string> {
-  const bg = backgroundColor(design);
-  const ink = isDark(bg) ? '#F6F4F0' : '#16171B';
-  const font = FONTS[design.font || 'clasica'] || FONTS.clasica;
-  return {
-    '--store-bg': bg,
-    '--ink': ink,
-    '--muted': `color-mix(in srgb, ${ink} 66%, ${bg})`,
-    '--line': `color-mix(in srgb, ${ink} 16%, ${bg})`,
-    '--surface': `color-mix(in srgb, ${ink} 6%, ${bg})`,
-    '--store-heading': font.heading,
-    '--store-body': font.body,
-    '--accent': accent,
-    '--accent-on': textOn(accent),
-    // En fondos claros el texto suele ir sobre tarjeta blanca o sobre el fondo:
-    // se calcula contra el fondo, que es el caso más difícil de los dos.
-    '--accent-text': readableAccent(accent, bg),
-  };
-}
-
-const loadedFonts = new Set<string>();
-
-export function loadFont(key?: FontKey) {
-  const google = key && FONTS[key]?.google;
-  if (!google || loadedFonts.has(key!)) return;
-  loadedFonts.add(key!);
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = `https://fonts.googleapis.com/css2?${google}&display=swap`;
-  document.head.appendChild(link);
+  return (BACKGROUNDS[design.background] || BACKGROUNDS.crema).color;
 }

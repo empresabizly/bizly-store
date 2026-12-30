@@ -1,26 +1,23 @@
 /**
- * Bizly Store tiene 3 "motores de diseño" — no son componentes de página
- * separados, sino configuraciones que cambian textos, forma de botones y
- * el estilo de tarjeta de producto (ver ProductCard en Store.tsx, que lee
- * `cardStyle` de aquí para renderizar cada motor de forma distinta).
+ * Los 4 motores de Bizly Store. Aquí van sus TEXTOS y qué datos muestran; su
+ * COMPOSICIÓN (portada, secciones, tarjeta, menú) está en recipes.ts.
  *
- * - Bizly Fashion  → ropa, accesorios, belleza (editorial, minimalista)
- * - Bizly Food     → restaurantes, cafeterías, repostería (fotos grandes, apetitoso)
- * - Bizly Business → médicos, servicios, tecnología, empresas (corporativo, limpio)
- *
- * Agregar una categoría nueva es mapearla a uno de los 3 motores existentes
- * (o crear un 4to motor aquí) — no hay que tocar Store.tsx para eso.
+ * - Bizly Fashion      → ropa, accesorios, belleza
+ * - Bizly Food         → comida para llevar, postres, cafeterías
+ * - Bizly Restaurante  → restaurantes con carta
+ * - Bizly Business     → tecnología, servicios, empresas
  */
 import { Business } from '../types';
 
 export type EngineKey = 'fashion' | 'food' | 'restaurant' | 'business';
-export type CardStyle = 'fashion' | 'food' | 'restaurant' | 'business';
-export type ButtonRadius = 'full' | 'md';
 
 export interface StoreEngine {
   key: EngineKey;
   engineName: string;
-  ctaLabel: string;
+  ctaLabel: string; // botón principal de la portada
+  collectionsLabel: string;
+  featuredLabel: string;
+  hint: string;
   addButtonLabel: string;
   showBadges: boolean;
   showBrandModel: boolean;
@@ -28,15 +25,16 @@ export interface StoreEngine {
   catalogSectionLabel: string;
   newArrivalsLabel: string;
   emptyStateLabel: string;
-  cardStyle: CardStyle;
-  buttonRadius: ButtonRadius;
 }
 
 const ENGINES: Record<EngineKey, StoreEngine> = {
   fashion: {
     key: 'fashion',
     engineName: 'Bizly Fashion',
-    ctaLabel: 'Preguntar disponibilidad',
+    ctaLabel: 'Ver la colección',
+    collectionsLabel: 'Colecciones',
+    featuredLabel: 'Destacados',
+    hint: 'Boutique: fotos altas, mucho aire y productos por colección',
     addButtonLabel: 'Agregar',
     showBadges: true,
     showBrandModel: false,
@@ -44,13 +42,14 @@ const ENGINES: Record<EngineKey, StoreEngine> = {
     catalogSectionLabel: 'Colección',
     newArrivalsLabel: 'Nuevos lanzamientos',
     emptyStateLabel: 'Esta boutique todavía no tiene piezas cargadas.',
-    cardStyle: 'fashion',
-    buttonRadius: 'md',
   },
   food: {
     key: 'food',
     engineName: 'Bizly Food',
-    ctaLabel: 'Pedir por WhatsApp',
+    ctaLabel: 'Ver el menú',
+    collectionsLabel: '¿Qué se te antoja?',
+    featuredLabel: 'Los favoritos de la casa',
+    hint: 'Mostrador: comida al frente, con precio y botón para agregar',
     addButtonLabel: 'Agregar al pedido',
     showBadges: true,
     showBrandModel: false,
@@ -58,13 +57,14 @@ const ENGINES: Record<EngineKey, StoreEngine> = {
     catalogSectionLabel: 'Menú',
     newArrivalsLabel: 'Recién agregado al menú',
     emptyStateLabel: 'El menú todavía no tiene platillos cargados.',
-    cardStyle: 'food',
-    buttonRadius: 'full',
   },
   restaurant: {
     key: 'restaurant',
     engineName: 'Bizly Restaurante',
-    ctaLabel: 'Ver menú',
+    ctaLabel: 'Ver la carta',
+    collectionsLabel: 'La carta',
+    featuredLabel: 'Especialidades',
+    hint: 'Portada de cine, especialidades, carta y horarios',
     addButtonLabel: 'Agregar',
     showBadges: true,
     showBrandModel: false,
@@ -72,13 +72,14 @@ const ENGINES: Record<EngineKey, StoreEngine> = {
     catalogSectionLabel: 'Menú',
     newArrivalsLabel: 'Nuevo en el menú',
     emptyStateLabel: 'El menú todavía no tiene platillos cargados.',
-    cardStyle: 'restaurant',
-    buttonRadius: 'full',
   },
   business: {
     key: 'business',
     engineName: 'Bizly Business',
-    ctaLabel: 'Solicitar cotización',
+    ctaLabel: 'Ver catálogo',
+    collectionsLabel: 'Líneas de producto',
+    featuredLabel: 'Destacados',
+    hint: 'Corporativo: índice, fichas con marca y modelo, contacto',
     addButtonLabel: 'Cotizar',
     showBadges: false,
     showBrandModel: true,
@@ -86,8 +87,6 @@ const ENGINES: Record<EngineKey, StoreEngine> = {
     catalogSectionLabel: 'Catálogo',
     newArrivalsLabel: 'Nuevos productos y servicios',
     emptyStateLabel: 'Todavía no hay productos o servicios publicados.',
-    cardStyle: 'business',
-    buttonRadius: 'md',
   },
 };
 
@@ -143,70 +142,13 @@ export function getSectionOrder(business: Business): string[] {
 }
 
 /**
- * Temas visuales — independientes del motor (Fashion/Food/Restaurante/
- * Business). El motor decide la ESTRUCTURA (qué secciones hay, cómo se
- * arma la tarjeta de producto, qué dice cada botón); el tema decide el
- * ACABADO (qué tan redondeado, qué tan grueso el texto, qué tanta sombra).
- * Cualquier negocio, sin importar su motor, puede usar cualquier tema.
+ * Acabados: ajustan peso de letra, esquinas y centrado sobre cualquier motor
+ * (los aplica engineRecipe en recipes.ts). "minimalista" = el del motor.
  */
 export type ThemeKey = 'minimalista' | 'audaz' | 'elegante';
 
-export interface StoreTheme {
-  key: ThemeKey;
-  label: string;
-  description: string;
-  buttonRadiusClass: string; // botones de "agregar"/CTA
-  cardRadiusClass: string; // tarjetas de producto
-  cardShadowClass: string;
-  headingWeightClass: string; // nombre del negocio en el hero
-  heroNameSizeClass: string;
-  accentBarWidthClass: string; // barrita de color junto a títulos de sección
-  sectionHeaderWeightClass: string;
-  logoShapeClass: string; // forma del contenedor del logo en el hero
-}
-
-export const THEMES: Record<ThemeKey, StoreTheme> = {
-  minimalista: {
-    key: 'minimalista',
-    label: 'Minimalista',
-    description: 'Limpio, espacios amplios, bordes suaves. El estilo de siempre.',
-    buttonRadiusClass: 'rounded-full',
-    cardRadiusClass: 'rounded-2xl',
-    cardShadowClass: 'shadow-sm',
-    headingWeightClass: 'font-extrabold',
-    heroNameSizeClass: 'text-2xl sm:text-3xl',
-    accentBarWidthClass: 'w-1.5',
-    sectionHeaderWeightClass: 'font-bold',
-    logoShapeClass: 'rounded-full',
-  },
-  audaz: {
-    key: 'audaz',
-    label: 'Audaz',
-    description: 'Tipografía grande, colores fuertes, botones llamativos. Ideal para marcas jóvenes y de comida.',
-    buttonRadiusClass: 'rounded-full',
-    cardRadiusClass: 'rounded-3xl',
-    cardShadowClass: 'shadow-lg',
-    headingWeightClass: 'font-black',
-    heroNameSizeClass: 'text-3xl sm:text-4xl',
-    accentBarWidthClass: 'w-2.5',
-    sectionHeaderWeightClass: 'font-black',
-    logoShapeClass: 'rounded-full',
-  },
-  elegante: {
-    key: 'elegante',
-    label: 'Elegante',
-    description: 'Refinado, espacioso, detalles finos — ideal para marcas premium o boutique.',
-    buttonRadiusClass: 'rounded-md',
-    cardRadiusClass: 'rounded-md',
-    cardShadowClass: 'shadow-sm',
-    headingWeightClass: 'font-semibold tracking-wide',
-    heroNameSizeClass: 'text-2xl sm:text-3xl',
-    accentBarWidthClass: 'w-1',
-    sectionHeaderWeightClass: 'font-semibold tracking-wide',
-    logoShapeClass: 'rounded-xl',
-  },
+export const THEMES: Record<ThemeKey, { label: string }> = {
+  minimalista: { label: 'El de la plantilla' },
+  audaz: { label: 'Audaz' },
+  elegante: { label: 'Elegante' },
 };
-
-export function getStoreTheme(business: Business): StoreTheme {
-  return THEMES[business.theme || 'minimalista'];
-}

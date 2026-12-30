@@ -21,6 +21,7 @@ import SalesNotesSheet from './pages/SalesNotesSheet';
 import ProductForm from './pages/ProductForm';
 import Store from './pages/Store';
 import DesignStudio from './pages/DesignStudio';
+import Studio from './pages/Studio';
 import Plans from './pages/Plans';
 import { Privacy, Terms, Refunds } from './pages/Legal';
 
@@ -69,6 +70,14 @@ function Platform() {
             element={
               <ProtectedRoute>
                 <DesignStudio />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/diseno/studio"
+            element={
+              <ProtectedRoute>
+                <Studio />
               </ProtectedRoute>
             }
           />

@@ -12,10 +12,11 @@ import LockedFeature from '../components/LockedFeature';
 import PanelLayout from '../components/PanelLayout';
 import { getPlanFeatures, getEffectivePlan, PLAN_FEATURES, PLAN_ORDER } from '../config/plans';
 
-type SubTab = 'identidad' | 'informacion' | 'plan';
+type SubTab = 'identidad' | 'diseno' | 'informacion' | 'plan';
 
 const SUB_TABS: { key: SubTab; label: string }[] = [
   { key: 'identidad', label: 'Identidad' },
+  { key: 'diseno', label: 'Diseño' },
   { key: 'informacion', label: 'Información' },
   { key: 'plan', label: 'Plan' },
 ];
@@ -23,7 +24,7 @@ const SUB_TABS: { key: SubTab; label: string }[] = [
 export default function Settings() {
   const { business, refreshBusiness } = useAuth();
   const [params] = useSearchParams();
-  const [subTab, setSubTab] = useState<SubTab>(params.get('tab') === 'plan' ? 'plan' : 'identidad');
+  const [subTab, setSubTab] = useState<SubTab>(params.get('tab') === 'plan' ? 'plan' : params.get('tab') === 'diseno' ? 'diseno' : 'identidad');
 
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
@@ -143,7 +144,7 @@ export default function Settings() {
       <main className="max-w-3xl mx-auto px-4 sm:px-8 py-8">
         <h2 className="font-heading text-2xl font-bold mb-1">Configuración de tu tienda</h2>
         <p className="text-xs text-black/60 mb-5">
-          Tu logo, tus datos y tu plan. Los colores y el diseño están en la pestaña Diseño.
+          Tu logo, tu diseño, tus datos y tu plan.
         </p>
 
         <div className="flex gap-2 mb-6 overflow-x-auto no-scrollbar">
@@ -179,6 +180,23 @@ export default function Settings() {
                 />
               )}
             </div>
+          </div>
+        )}
+
+        {/* DISEÑO */}
+        {subTab === 'diseno' && (
+          <div className="space-y-4">
+            <Link to="/dashboard/diseno" className="block bg-white rounded-xl border border-black/10 p-5 hover:border-black/30">
+              <span className="block font-heading font-semibold">Diseño de tu tienda</span>
+              <span className="block text-sm text-black/60 mt-1">Plantilla, color, textos de portada y estilos listos.</span>
+            </Link>
+            <Link to="/dashboard/diseno/studio" className="block bg-bizly-dark text-white rounded-xl p-5">
+              <span className="block font-heading text-lg font-bold">BIZLY STUDIO</span>
+              <span className="block text-sm text-white/75 mt-1">
+                Editor visual: cambia la estructura completa, sección por sección.{' '}
+                {getPlanFeatures(business).designLevel < 3 && `Puedes probarlo; para publicar se necesita el plan ${PLAN_FEATURES.negocio.label}.`}
+              </span>
+            </Link>
           </div>
         )}
 

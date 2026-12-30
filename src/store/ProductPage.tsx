@@ -1,26 +1,21 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Business, Product } from '../types';
-import { StoreEngine, StoreTheme } from '../config/storeTemplates';
+import { Product } from '../types';
 import { waLink } from '../utils/whatsapp';
 import { Icon, Photo, Price, QuantityPicker, accentStyle, discountPercent, isSoldOut, onSale, productImages } from './ui';
+import { useStore } from './StoreContext';
 import { categoryLink } from './StoreNav';
 
 interface Props {
   product: Product;
-  business: Business;
-  base: string; // '' en un dominio propio
-  engine: StoreEngine;
-  theme: StoreTheme;
-  allLabel: string;
-  favorite: boolean;
-  onFavorite: () => void;
   onAdd: (quantity: number, options: Record<string, string>) => void;
-  related: ReactNode;
 }
 
-export default function ProductPage(props: Props) {
-  const { product, business, base, engine, theme, allLabel, favorite, onFavorite, onAdd, related } = props;
+/** Página de producto. Moda muestra las fotos en columna; los demás, foto grande con miniaturas. */
+export default function ProductPage({ product, onAdd }: Props) {
+  const { business, base, engine, recipe, allLabel, isFavorite, onFavorite } = useStore();
+  const favorite = isFavorite(product.id);
+  const stacked = recipe.card === 'boutique';
   const images = productImages(product);
   const [current, setCurrent] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -64,8 +59,17 @@ export default function ProductPage(props: Props) {
       </nav>
 
       <div className="grid lg:grid-cols-[1.25fr_1fr] gap-8 lg:gap-16 items-start">
-        <div className="lg:flex lg:flex-row-reverse gap-4">
-          <div className={`flex-1 aspect-square overflow-hidden st-surface relative ${theme.cardRadiusClass}`}>
+        {stacked && images.length > 0 && (
+          <div className="hidden lg:grid gap-4">
+            {images.map((src, i) => (
+              <div key={src} className="relative aspect-[4/5] overflow-hidden st-surface st-corner">
+                <Photo src={src} name={i === 0 ? product.name : ''} width={1400} eager={i === 0} />
+              </div>
+            ))}
+          </div>
+        )}
+        <div className={`lg:flex-row-reverse gap-4 ${stacked && images.length > 0 ? 'lg:hidden' : 'lg:flex'}`}>
+          <div className="flex-1 aspect-square overflow-hidden st-surface relative st-corner">
             <Photo src={images[current]} name={product.name} width={1400} eager />
             {onSale(product) && !soldOut && (
               <span className="absolute top-4 left-4 px-3 py-1.5 text-sm font-semibold st-radius-sm" style={accentStyle}>
@@ -93,7 +97,7 @@ export default function ProductPage(props: Props) {
 
         <div className="lg:sticky lg:top-28">
           {detail && <p className="text-sm st-muted mb-2">{detail}</p>}
-          <h1 className={`text-3xl lg:text-5xl leading-[1.08] text-balance ${theme.headingWeightClass}`}>{product.name}</h1>
+          <h1 className="st-h2">{product.name}</h1>
           <p className="mt-4 text-2xl">
             <Price product={product} />
             <span className="text-sm st-muted ml-2">MXN</span>
@@ -145,7 +149,7 @@ export default function ProductPage(props: Props) {
               {soldOut ? 'Agotado' : engine.addButtonLabel === 'Agregar' ? 'Agregar al carrito' : engine.addButtonLabel}
             </button>
             <button
-              onClick={onFavorite}
+              onClick={() => onFavorite(product.id)}
               aria-label={favorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
               aria-pressed={favorite}
               className="w-[46px] h-[46px] shrink-0 border st-line st-radius flex items-center justify-center"
@@ -179,8 +183,6 @@ export default function ProductPage(props: Props) {
           </div>
         </div>
       </div>
-
-      {related}
     </div>
   );
 }
