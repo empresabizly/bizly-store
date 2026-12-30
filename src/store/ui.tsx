@@ -1,4 +1,4 @@
-import { CSSProperties, ReactNode } from 'react';
+import { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react';
 import { Product } from '../types';
 
 export function money(n: number): string {
@@ -129,5 +129,33 @@ export function QuantityPicker({ value, onChange, max }: { value: number; onChan
         <Icon name="plus" size={16} />
       </button>
     </div>
+  );
+}
+
+/** Nombre de lado a lado: se mide con la letra real, porque cada tipografía ocupa distinto. */
+export function FitText({ children, max = 300, className = '' }: { children: string; max?: number; className?: string }) {
+  const box = useRef<HTMLParagraphElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  const [size, setSize] = useState(48);
+  useEffect(() => {
+    if (!box.current) return;
+    const fit = () => {
+      if (!box.current || !text.current) return;
+      const current = parseFloat(getComputedStyle(text.current).fontSize);
+      const width = text.current.getBoundingClientRect().width;
+      if (width > 0) setSize(Math.min(max, Math.floor((current * box.current.clientWidth * 0.94) / width)));
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(box.current);
+    // La letra puede terminar de bajar después de la primera medida.
+    if (text.current) observer.observe(text.current);
+    return () => observer.disconnect();
+  }, [children, max]);
+  return (
+    <p ref={box} aria-hidden className={`font-heading text-center whitespace-nowrap overflow-hidden ${className}`} style={{ fontWeight: 'var(--title-weight)' } as CSSProperties}>
+      <span ref={text} className="inline-block" style={{ fontSize: size }}>
+        {children}
+      </span>
+    </p>
   );
 }

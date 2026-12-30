@@ -2,6 +2,7 @@ import { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { toneVars } from '../config/studio';
 import { waLink } from '../utils/whatsapp';
+import { FitText } from './ui';
 import { useStore } from './StoreContext';
 import { categoryLink } from './StoreNav';
 
@@ -94,13 +95,7 @@ export default function StoreFooter({ showBranding }: { showBranding: boolean })
               ))}
             </ul>
           </div>
-          <p
-            aria-hidden
-            className="font-heading text-center whitespace-nowrap leading-none pt-10 pb-6"
-            style={{ fontSize: `min(calc(150vw / ${Math.max(5, business.name.length)}), 19rem)`, fontWeight: 'var(--title-weight)' } as CSSProperties}
-          >
-            {business.name}
-          </p>
+          <FitText className="leading-[1.2] pt-6 pb-2">{business.name}</FitText>
         </div>
       )}
 

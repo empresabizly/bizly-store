@@ -4,7 +4,7 @@ import { Product, StudioSection } from '../../types';
 import { waLink } from '../../utils/whatsapp';
 import { useStore } from '../StoreContext';
 import { AddButton, QuickAdd, useProduct } from '../ProductCard';
-import { Icon, Photo, Price, isSoldOut, money, productImages, sized } from '../ui';
+import { FitText, Icon, Photo, Price, isSoldOut, money, productImages, sized } from '../ui';
 import { Shell } from './Shell';
 
 interface HeroData {
@@ -47,7 +47,8 @@ export default function Hero({ s }: { s: StudioSection }) {
       </a>
     ),
   };
-  const Layout = LAYOUTS[s.layout] || Panel;
+  // Sin ninguna foto, las portadas que viven de la imagen quedarían huecas.
+  const Layout = !image && ['editorial', 'lujo', 'collage', 'producto'].includes(s.layout) ? Plain : LAYOUTS[s.layout] || Panel;
   return <Layout {...data} />;
 }
 
@@ -309,7 +310,6 @@ function Luxury({ s, title, sub, image, cta }: HeroData) {
 /** Portada de revista: el nombre como cabezal y los productos como titulares. */
 function Magazine({ s, title, sub, image, shots, cta }: HeroData) {
   const { business, base } = useStore();
-  const size = `min(calc(150vw / ${Math.max(5, business.name.length)}), 17rem)`;
   return (
     <Shell s={s} flush>
       <header className="relative min-h-[92vh] flex flex-col justify-between overflow-hidden" style={image ? { color: '#fff' } : undefined}>
@@ -321,9 +321,7 @@ function Magazine({ s, title, sub, image, shots, cta }: HeroData) {
             <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/5 to-black/80" />
           </>
         )}
-        <p aria-hidden className="relative text-center whitespace-nowrap font-heading leading-[0.85] pt-5" style={{ fontSize: size, fontWeight: 'var(--title-weight)' as any }}>
-          {business.name}
-        </p>
+        <FitText className="relative leading-[1.1]">{business.name}</FitText>
         <div className="relative st-wrap pb-10 lg:pb-14 grid lg:grid-cols-[1.5fr_1fr] gap-8 lg:gap-16 items-end">
           <div>
             <h1 className="st-h1">{title}</h1>

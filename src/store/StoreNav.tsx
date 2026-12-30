@@ -48,7 +48,7 @@ export default function StoreNav({ cartCount, favoriteCount, onCart, onSearch }:
       {business.logoUrl && (
         <img src={sized(business.logoUrl, 120)} alt="" className="w-9 h-9 lg:w-11 lg:h-11 rounded-full object-cover shrink-0" />
       )}
-      <span className={`font-heading leading-tight truncate max-w-[42vw] lg:max-w-md ${size}`} style={{ fontWeight: 'var(--title-weight)' } as CSSProperties}>
+      <span className={`font-heading leading-normal truncate max-w-[42vw] lg:max-w-md ${size}`} style={{ fontWeight: 'var(--title-weight)' } as CSSProperties}>
         {business.name}
       </span>
     </Link>
