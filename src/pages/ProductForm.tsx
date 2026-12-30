@@ -4,11 +4,14 @@ import { doc, setDoc, getDoc, collection, query, where, getDocs, getCountFromSer
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { Product, ProductBadge, PRODUCT_BADGE_LABELS, Category } from '../types';
+import ImageUploader from '../components/ImageUploader';
 import ProductImageUploader from '../components/ProductImageUploader';
 import { CloudinaryUploadResult } from '../cloudinary/upload';
 import { deleteCloudinaryImage } from '../cloudinary/deleteImage';
 import { getPlanFeatures } from '../config/plans';
 import QuickCouponForm from '../components/QuickCouponForm';
+
+const MAX_EXTRA_IMAGES = 4;
 
 export default function ProductForm() {
   const { business } = useAuth();
@@ -24,6 +27,9 @@ export default function ProductForm() {
   const [model, setModel] = useState('');
   const [badge, setBadge] = useState<ProductBadge | ''>('');
   const [stock, setStock] = useState('');
+  const [compareAt, setCompareAt] = useState('');
+  const [images, setImages] = useState<{ url: string; id: string }[]>([]);
+  const [options, setOptions] = useState<{ name: string; values: string }[]>([]);
   const [imageUrl, setImageUrl] = useState('');
   const [imageCloudinaryId, setImageCloudinaryId] = useState('');
   const [imageCreatedAt, setImageCreatedAt] = useState<number | undefined>(undefined);
@@ -60,6 +66,9 @@ export default function ProductForm() {
         setModel(p.model || '');
         setBadge(p.badge || '');
         setStock(p.stock !== undefined ? String(p.stock) : '');
+        setCompareAt(p.compareAtPrice ? String(p.compareAtPrice) : '');
+        setImages(p.images || []);
+        setOptions((p.options || []).map((o) => ({ name: o.name, values: o.values.join(', ') })));
         setImageUrl(p.imageUrl || '');
         setImageCloudinaryId(p.imageCloudinaryId || '');
         setImageCreatedAt(p.imageCreatedAt);
@@ -93,6 +102,18 @@ export default function ProductForm() {
     setLoading(true);
     setError('');
 
+    if (compareAt && Number(compareAt) <= Number(price)) {
+      setError('El precio anterior debe ser mayor al precio actual. Si no hay oferta, déjalo vacío.');
+      setLoading(false);
+      return;
+    }
+    const cleanOptions = options
+      .map((o) => ({
+        name: o.name.trim(),
+        values: Array.from(new Set(o.values.split(',').map((v) => v.trim()).filter(Boolean))),
+      }))
+      .filter((o) => o.name && o.values.length > 0);
+
     const id = isEditing && productId ? productId : `${business.id}-${Date.now()}`;
     const product: Product = {
       id,
@@ -108,6 +129,9 @@ export default function ProductForm() {
       ...(model ? { model } : {}),
       ...(badge ? { badge } : {}),
       ...(stock !== '' ? { stock: Number(stock) } : {}),
+      ...(compareAt ? { compareAtPrice: Number(compareAt) } : {}),
+      ...(images.length ? { images } : {}),
+      ...(cleanOptions.length ? { options: cleanOptions } : {}),
       ...(imageUrl ? { imageUrl } : {}),
       ...(imageCloudinaryId ? { imageCloudinaryId } : {}),
       ...(imageCreatedAt ? { imageCreatedAt } : {}),
@@ -178,6 +202,24 @@ export default function ProductForm() {
                 required
               />
             </div>
+            <div>
+              <label className="text-sm font-medium">Precio anterior (opcional)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                className="w-full mt-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-bizly-green"
+                value={compareAt}
+                onChange={(e) => setCompareAt(e.target.value)}
+                placeholder="Solo si está en oferta"
+              />
+            </div>
+          </div>
+          <p className="text-xs text-black/50 !mt-2">
+            En el precio anterior pon el que de verdad tenía: se muestra tachado junto al descuento.
+          </p>
+
+          <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="text-sm font-medium">Inventario (opcional)</label>
               <input
@@ -272,6 +314,86 @@ export default function ProductForm() {
               onUploaded={handleImageUploaded}
               onRemoved={handleImageRemoved}
             />
+          </div>
+
+          {imageUrl && (
+            <div>
+              <p className="text-sm font-medium mb-2">Más fotos (hasta {MAX_EXTRA_IMAGES})</p>
+              {images.length > 0 && (
+                <div className="grid grid-cols-4 gap-2 mb-3">
+                  {images.map((img) => (
+                    <div key={img.id} className="relative">
+                      <img src={img.url} alt="" className="w-full aspect-square object-cover rounded-lg" />
+                      <button
+                        type="button"
+                        aria-label="Quitar foto"
+                        onClick={() => {
+                          deleteCloudinaryImage(img.id);
+                          setImages(images.filter((x) => x.id !== img.id));
+                        }}
+                        className="absolute top-1 right-1 w-7 h-7 rounded-full bg-white shadow text-sm"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {images.length < MAX_EXTRA_IMAGES && (
+                <ImageUploader
+                  key={images.length}
+                  kind="products"
+                  label="Agregar foto"
+                  onUploaded={(r) => setImages((prev) => [...prev, { url: r.url, id: r.cloudinaryId }])}
+                />
+              )}
+            </div>
+          )}
+
+          <div>
+            <p className="text-sm font-medium">Tallas, colores o sabores (opcional)</p>
+            <div className="space-y-2 mt-2">
+              {options.map((o, i) => {
+                const set = (p: Partial<typeof o>) => setOptions(options.map((x, j) => (j === i ? { ...x, ...p } : x)));
+                return (
+                  <div key={i} className="flex gap-2">
+                    <input
+                      aria-label="Nombre de la opción"
+                      value={o.name}
+                      maxLength={20}
+                      onChange={(e) => set({ name: e.target.value })}
+                      placeholder="Talla"
+                      className="w-24 px-3 py-2 border rounded-lg text-sm"
+                    />
+                    <input
+                      aria-label="Valores separados por comas"
+                      value={o.values}
+                      maxLength={200}
+                      onChange={(e) => set({ values: e.target.value })}
+                      placeholder="CH, M, G"
+                      className="flex-1 min-w-0 px-3 py-2 border rounded-lg text-sm"
+                    />
+                    <button
+                      type="button"
+                      aria-label="Quitar opción"
+                      onClick={() => setOptions(options.filter((_, j) => j !== i))}
+                      className="w-9 text-black/50"
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
+              {options.length < 2 && (
+                <button
+                  type="button"
+                  onClick={() => setOptions([...options, { name: options.length ? 'Color' : 'Talla', values: '' }])}
+                  className="text-sm font-semibold text-bizly-green"
+                >
+                  + Agregar opción
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="flex gap-6">

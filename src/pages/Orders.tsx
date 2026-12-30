@@ -177,6 +177,10 @@ export default function Orders() {
                   ))}
                 </div>
 
+                {order.notes && (
+                  <p className="mt-3 text-sm bg-black/[0.03] rounded-lg px-3 py-2 whitespace-pre-line">{order.notes}</p>
+                )}
+
                 <div className="mt-3 pt-3 border-t flex items-center justify-between">
                   <span className="font-semibold">Total: ${order.total} MXN</span>
                   <select

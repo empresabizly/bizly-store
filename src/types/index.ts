@@ -82,6 +82,9 @@ export interface Product {
   imageUrl?: string;
   imageCloudinaryId?: string;
   imageCreatedAt?: number;
+  images?: { url: string; id: string }[]; // fotos extra, además de la principal
+  compareAtPrice?: number; // precio anterior; si es mayor al precio, sale como oferta
+  options?: ProductOption[]; // tallas, colores, sabores...
   available: boolean;
   featured: boolean;
   createdAt: number;
@@ -96,9 +99,15 @@ export const PRODUCT_BADGE_LABELS: Record<ProductBadge, string> = {
   promocion: 'Promoción',
 };
 
+export interface ProductOption {
+  name: string;
+  values: string[];
+}
+
 export interface CartItem {
   product: Product;
   quantity: number;
+  options?: Record<string, string>;
 }
 
 export interface Category {
@@ -152,6 +161,7 @@ export interface Order {
   customerPhone?: string;
   status: OrderStatus;
   createdAt: number;
+  notes?: string;
   couponCode?: string;
   discountAmount?: number;
 }

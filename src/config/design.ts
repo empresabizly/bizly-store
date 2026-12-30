@@ -66,10 +66,10 @@ export const BACKGROUNDS: Record<Exclude<BackgroundKey, 'propio'>, { label: stri
 };
 
 export const HEADERS: Record<HeaderKey, { label: string; hint: string }> = {
-  tarjeta: { label: 'Tarjeta', hint: 'Tus datos en una tarjeta sobre la portada' },
-  portada: { label: 'Portada completa', hint: 'Tu foto grande con el nombre encima' },
+  tarjeta: { label: 'Clásico', hint: 'Panel con tu color y una foto' },
+  portada: { label: 'Portada completa', hint: 'Tu foto a pantalla completa con texto encima' },
   dividido: { label: 'Dividido', hint: 'Texto de un lado y foto del otro' },
-  sencillo: { label: 'Sencillo', hint: 'Solo tu nombre, directo a los productos' },
+  sencillo: { label: 'Sencillo', hint: 'Letra gigante, sin foto' },
 };
 
 export const BUTTONS: Record<ButtonKey, { label: string; className: string }> = {
@@ -205,11 +205,14 @@ export function backgroundColor(design: StoreDesign): string {
 
 export function cssVars(design: StoreDesign, accent: string): Record<string, string> {
   const bg = backgroundColor(design);
-  const card = isDark(bg) ? `color-mix(in srgb, ${bg} 90%, white)` : '#FFFFFF';
+  const ink = isDark(bg) ? '#F6F4F0' : '#16171B';
   const font = FONTS[design.font || 'clasica'] || FONTS.clasica;
   return {
     '--store-bg': bg,
-    '--store-card': card,
+    '--ink': ink,
+    '--muted': `color-mix(in srgb, ${ink} 66%, ${bg})`,
+    '--line': `color-mix(in srgb, ${ink} 16%, ${bg})`,
+    '--surface': `color-mix(in srgb, ${ink} 6%, ${bg})`,
     '--store-heading': font.heading,
     '--store-body': font.body,
     '--accent': accent,

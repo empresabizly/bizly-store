@@ -10,6 +10,8 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
 ## Dónde está cada cosa
 - `src/config/plans.ts`: precios, límites, días de prueba y lo que promete cada plan.
 - `src/config/design.ts`: los 8 diseños, letras, fondos, encabezados y qué plan pide cada opción.
+- `src/pages/Store.tsx` y `src/store/`: la tienda pública (menú, portada, colecciones, producto, carrito, pie).
+- `functions/tienda/`: foto y nombre de la tienda al compartir el enlace por WhatsApp (solo en Cloudflare).
 - `src/pages/DesignStudio.tsx`: estudio de diseño con vista previa en vivo.
 - `src/pages/Plans.tsx`: elegir plan, pagar y mandar comprobante.
 - `src/pages/Admin.tsx`: pagos por revisar, datos de cobro, códigos y activación manual.
@@ -36,9 +38,10 @@ Con tu cuenta abierta, entra a `/dashboard/admin` y copia tu código. En Firesto
 con ese código como ID y un campo `activo` = true.
 
 ## Reglas de trabajo
+La tienda pública debe verse como una tienda en línea profesional (tipo Shopify o Wix), nunca como catálogo genérico: la foto
+manda, sin emojis en la interfaz, sin tarjetas con sombra.
 No inventar reseñas, estrellas, "envío gratis" ni nada que no se pueda garantizar. Diseño profesional, sin tarjetas de
 "confianza". No prometer en los planes funciones que no existen (por eso se quitó "dominio propio").
 
 ## Después del lanzamiento
-Cobro automático, variantes de producto (talla/color), dominio propio por negocio, vista previa al compartir enlaces,
-login con Google, exportar pedidos.
+Cobro automático, dominio propio por negocio, precio o inventario distinto por talla, login con Google, exportar pedidos.

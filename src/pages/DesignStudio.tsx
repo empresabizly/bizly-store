@@ -32,6 +32,8 @@ import { extractDominantColor } from '../utils/extractDominantColor';
 import { deleteCloudinaryImage } from '../cloudinary/deleteImage';
 
 interface Draft {
+  tagline: string;
+  description: string;
   primaryColor: string;
   templateEngine: EngineKey | '';
   theme: ThemeKey;
@@ -66,6 +68,7 @@ export default function DesignStudio() {
   const navigate = useNavigate();
   const frame = useRef<HTMLIFrameElement>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [device, setDevice] = useState<'celular' | 'computadora'>('celular');
   const [view, setView] = useState<'editar' | 'ver'>('editar');
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [askUpgrade, setAskUpgrade] = useState(false);
@@ -78,6 +81,8 @@ export default function DesignStudio() {
   const saved = useMemo<Draft | null>(
     () =>
       business && {
+        tagline: business.tagline || '',
+        description: business.description || '',
         primaryColor: business.primaryColor || '#2E8B00',
         templateEngine: business.templateEngine || '',
         theme: business.theme || 'minimalista',
@@ -172,6 +177,8 @@ export default function DesignStudio() {
     const before = imageIds(business.design);
     try {
       await updateDoc(doc(db, 'businesses', business.id), {
+        tagline: draft.tagline.trim(),
+        description: draft.description.trim(),
         primaryColor: draft.primaryColor,
         templateEngine: draft.templateEngine || null,
         theme: draft.theme,
@@ -231,7 +238,7 @@ export default function DesignStudio() {
         ))}
       </div>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:pt-8 pb-28 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] gap-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:pt-8 pb-28 lg:grid lg:grid-cols-[minmax(0,1fr)_440px] gap-8">
         <div className={`space-y-4 ${view === 'ver' ? 'hidden lg:block' : ''}`}>
           <div className="pt-2 lg:pt-0">
             <h2 className="font-heading text-2xl font-bold">Diseña tu tienda</h2>
@@ -246,6 +253,26 @@ export default function DesignStudio() {
                 <LookCard key={l.key} look={l} selected={isLook(l)} onClick={() => applyLook(l)} />
               ))}
             </div>
+          </Panel>
+
+          <Panel title="Texto de portada" hint="Es lo primero que lee quien entra a tu tienda." min={0} level={level} open>
+            <input
+              aria-label="Frase principal"
+              value={draft.tagline}
+              onChange={(e) => patch({ tagline: e.target.value })}
+              maxLength={60}
+              placeholder="Frase principal, ej. Aromas que se quedan contigo"
+              className={inputClass}
+            />
+            <textarea
+              aria-label="Descripción corta"
+              value={draft.description}
+              onChange={(e) => patch({ description: e.target.value })}
+              maxLength={200}
+              rows={2}
+              placeholder="Qué vendes, en una o dos líneas"
+              className={`${inputClass} mt-2`}
+            />
           </Panel>
 
           <Panel title="Color y plantilla" min={0} level={level} open>
@@ -482,14 +509,26 @@ export default function DesignStudio() {
 
         <div className={view === 'editar' ? 'hidden lg:block' : ''}>
           <div className="lg:sticky lg:top-6">
-            <div className="mx-auto max-w-[400px] rounded-[2rem] border-[8px] border-bizly-dark bg-bizly-dark overflow-hidden">
+            <div className="flex justify-center gap-1 mb-3">
+              {(['celular', 'computadora'] as const).map((d) => (
+                <button
+                  key={d}
+                  onClick={() => setDevice(d)}
+                  aria-pressed={device === d}
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium capitalize ${device === d ? 'bg-black/10' : 'text-black/60'}`}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+            <PreviewFrame device={device}>
               <iframe
                 ref={frame}
                 title="Vista previa de tu tienda"
                 src={`/tienda/${business.slug}?preview=1`}
-                className="w-full h-[68vh] min-h-[480px] bg-white rounded-[1.4rem]"
+                className="block w-full h-full bg-white"
               />
-            </div>
+            </PreviewFrame>
           </div>
         </div>
       </main>
@@ -543,6 +582,46 @@ export default function DesignStudio() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Marco de la vista previa. En "computadora" la tienda se dibuja a 1280 px de
+ * ancho y se reduce para que quepa, así se ve el acomodo real de pantalla grande.
+ */
+function PreviewFrame({ device, children }: { device: 'celular' | 'computadora'; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(400);
+  useEffect(() => {
+    if (!box.current) return;
+    const observer = new ResizeObserver(([e]) => e.contentRect.width && setWidth(e.contentRect.width));
+    observer.observe(box.current);
+    return () => observer.disconnect();
+  }, []);
+  const desktop = device === 'computadora';
+  const scale = desktop ? width / 1280 : 1;
+  return (
+    <div
+      className={`mx-auto overflow-hidden border-bizly-dark bg-bizly-dark ${
+        desktop ? 'rounded-lg border-4' : 'max-w-[400px] rounded-[2rem] border-8'
+      }`}
+    >
+      <div
+        ref={box}
+        className={`overflow-hidden ${desktop ? '' : 'rounded-[1.4rem] h-[66vh] min-h-[480px]'}`}
+        style={desktop ? { height: 1500 * scale } : undefined}
+      >
+        <div
+          style={
+            desktop
+              ? { width: 1280, height: 1500, transform: `scale(${scale})`, transformOrigin: 'top left' }
+              : { width: '100%', height: '100%' }
+          }
+        >
+          {children}
+        </div>
+      </div>
     </div>
   );
 }
@@ -640,7 +719,7 @@ function Swatch({ label, color, selected, onClick }: { label: string; color: str
 function LookCard({ look, selected, onClick }: { look: Look; selected: boolean; onClick: () => void }) {
   const bg = backgroundColor(look.design);
   return (
-    <button onClick={onClick} className="text-left">
+    <button onClick={onClick} className="text-left self-start">
       <span
         className={`flex flex-col justify-between h-32 p-3 rounded-lg border-2 ${selected ? 'border-bizly-green' : 'border-black/10'}`}
         style={{ backgroundColor: bg }}

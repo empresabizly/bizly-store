@@ -39,7 +39,7 @@ export default function Dashboard() {
     const product = products.find((p) => p.id === productId);
     await deleteDoc(doc(db, 'products', productId));
     setProducts((prev) => prev.filter((p) => p.id !== productId));
-    deleteCloudinaryImage(product?.imageCloudinaryId);
+    [product?.imageCloudinaryId, ...(product?.images || []).map((i) => i.id)].forEach((id) => deleteCloudinaryImage(id));
   }
 
   async function toggleAvailable(product: Product) {

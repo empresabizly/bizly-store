@@ -28,7 +28,7 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/registro" element={<Register />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/tienda/:slug" element={<Store />} />
+          <Route path="/tienda/:slug/*" element={<Store />} />
           <Route path="/privacidad" element={<Privacy />} />
           <Route path="/terminos" element={<Terms />} />
           <Route path="/devoluciones" element={<Refunds />} />

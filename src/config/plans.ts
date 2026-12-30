@@ -27,7 +27,7 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     price: '$0 MXN',
     monthlyPrice: 0,
     tagline: 'Para empezar a vender hoy',
-    bullets: ['Hasta 10 productos', 'Pedidos por WhatsApp', 'Color de tu marca y 4 plantillas', 'Cupones de descuento'],
+    bullets: ['Hasta 10 productos', 'Tienda con carrito y pedidos por WhatsApp', 'Color de tu marca y 4 plantillas', 'Cupones de descuento'],
     maxProducts: 10,
     removeBranding: false,
     customCover: false,

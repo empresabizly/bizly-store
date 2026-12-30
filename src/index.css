@@ -20,37 +20,51 @@ h1, h2, h3, h4 {
   scrollbar-width: none;
 }
 
-/* ---------- Tienda pública: diseño elegido por cada negocio ----------
-   Las variables las pone Store.tsx con cssVars() de config/design.ts. */
+/* ---------- Tienda pública ----------
+   Los colores y letras los pone Store.tsx con cssVars() de config/design.ts. */
 .store-root {
   background-color: var(--store-bg);
+  color: var(--ink);
   font-family: var(--store-body);
 }
 .store-root h1,
 .store-root h2,
 .store-root h3,
-.store-root .font-heading {
-  font-family: var(--store-heading);
-}
+.store-root .font-heading { font-family: var(--store-heading); }
+.store-root .st-body { font-family: var(--store-body); }
 
-/* Fondos oscuros: se invierten las tarjetas y los grises que usa la tienda. */
-.store-dark { color: #F4F2EE; color-scheme: dark; }
-.store-dark .bg-white,
-.store-dark .bg-white\/90 { background-color: var(--store-card); }
-.store-dark .bg-black\/5,
-.store-dark .bg-black\/\[0\.03\] { background-color: rgb(255 255 255 / 0.08); }
-.store-dark .text-black\/20,
-.store-dark .text-black\/30 { color: rgb(255 255 255 / 0.5); }
-.store-dark .text-black\/40,
-.store-dark .text-black\/45,
-.store-dark .text-black\/50,
-.store-dark .text-black\/55,
-.store-dark .text-black\/60 { color: rgb(255 255 255 / 0.66); }
-.store-dark .text-black\/70 { color: rgb(255 255 255 / 0.85); }
-.store-dark .border-t,
-.store-dark .border-b,
-.store-dark .border { border-color: rgb(255 255 255 / 0.14); }
-.store-dark input,
-.store-dark select { color: inherit; background-color: rgb(255 255 255 / 0.08); }
-.store-dark option { color: #16171B; }
-.store-dark .btn-dark { background-color: #F4F2EE; color: #16171B; }
+.st-wrap {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+@media (min-width: 640px) { .st-wrap { padding-inline: 2rem; } }
+@media (min-width: 1024px) { .st-wrap { padding-inline: 3rem; } }
+
+.st-bg { background-color: var(--store-bg); color: var(--ink); }
+.st-surface { background-color: var(--surface); }
+.st-muted { color: var(--muted); }
+.st-line { border-color: var(--line); }
+.st-radius { border-radius: min(var(--radius), 24px); }
+.st-radius-sm { border-radius: var(--radius-sm); }
+.st-input { background-color: transparent; color: inherit; }
+.st-input::placeholder { color: var(--muted); }
+.st-input option { color: #16171B; background-color: #fff; }
+.st-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.st-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--radius);
+  font-weight: 600;
+  transition: opacity 0.15s;
+}
+.st-button:hover:not(:disabled) { opacity: 0.88; }
+.st-button-outline { border: 1px solid var(--ink); }
+.st-button-outline:hover:not(:disabled) { opacity: 1; background-color: var(--ink); color: var(--store-bg); }
+
+.store-root :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+summary::-webkit-details-marker { display: none; }
