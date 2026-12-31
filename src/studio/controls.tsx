@@ -13,6 +13,21 @@ export function Group({ title, children }: { title?: string; children: ReactNode
   );
 }
 
+/** Ajustes que casi nadie necesita: cerrados hasta que se piden. */
+export function More({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="group border-b border-black/10">
+      <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer px-5 py-4 flex items-center justify-between font-semibold text-[15px]">
+        {label}
+        <span className="group-open:rotate-45">
+          <Glyph name="plus" size={18} />
+        </span>
+      </summary>
+      <div className="border-t border-black/10 [&>fieldset:last-child]:border-b-0">{children}</div>
+    </details>
+  );
+}
+
 export function Text({ label, value, onChange, max, rows, placeholder }: {
   label: string;
   value?: string;
@@ -90,6 +105,7 @@ const PATHS = {
   hidden: 'M4 4l16 16M9.5 6C15 4.5 21.5 12 21.5 12s-1 2-3 3.8M6 8c-2.3 1.7-3.5 4-3.5 4S6 18.5 12 18.5c1 0 2-.2 2.9-.5',
   drag: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   plus: 'M12 5v14M5 12h14',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
   close: 'M5 5l14 14M19 5L5 19',
   expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
 };

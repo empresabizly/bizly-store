@@ -3,7 +3,7 @@ import ImageUploader from '../components/ImageUploader';
 import { MAX_FAQ, MAX_GALLERY } from '../config/design';
 import { FOOTERS, HEADS, MAX_POINTS, NAVS, SECTIONS, TONES, newSection } from '../config/studio';
 import { Business, StudioSection } from '../types';
-import { Glyph, Group, Segments, Text, field } from './controls';
+import { Glyph, Group, More, Segments, Text, field } from './controls';
 import { SectionThumb } from './Thumbs';
 import { StudioApi } from './useStudio';
 
@@ -60,9 +60,10 @@ interface Props {
   categories: string[];
   onBack: () => void;
   onOpen: (id: string) => void;
+  onRemoved: () => void;
 }
 
-export default function SectionPanel({ api, section: s, business, categories, onBack, onOpen }: Props) {
+export default function SectionPanel({ api, section: s, business, categories, onBack, onOpen, onRemoved }: Props) {
   const set = (p: Partial<StudioSection>, key?: string) => api.setSection(s.id, p, key);
   const def = SECTIONS[s.type];
   const { sections } = api.draft.studio;
@@ -71,7 +72,7 @@ export default function SectionPanel({ api, section: s, business, categories, on
     <Group title="Foto">
       {hint && <p className="text-sm text-black/65 mb-3">{hint}</p>}
       <ImageUploader
-        key={s.id}
+        key={`${s.id}-${s.imageId || ''}`}
         kind="covers"
         currentImageUrl={s.imageUrl}
         label="Subir foto"
@@ -85,7 +86,13 @@ export default function SectionPanel({ api, section: s, business, categories, on
     portada: (
       <>
         <Group title="Texto">
-          <Text label="Titular" value={s.title} max={70} placeholder={business.tagline || business.name} onChange={(title) => set({ title }, 'title')} />
+          <Text
+            label="Titular"
+            value={s.title}
+            max={70}
+            placeholder={business.tagline || business.name}
+            onChange={(title) => set({ title }, 'title')}
+          />
           <Text label="Texto corto" value={s.text ?? business.description} max={200} rows={3} onChange={(text) => set({ text }, 'text')} />
           {s.layout !== 'producto' && (
             <Text label="Botón" value={s.button} max={26} placeholder="Automático" onChange={(button) => set({ button }, 'button')} />
@@ -198,7 +205,8 @@ export default function SectionPanel({ api, section: s, business, categories, on
   return (
     <>
       <PanelHead title={def.label} onBack={onBack} />
-      <Group title="Composición">
+      {content[s.type]}
+      <Group title="Acomodo">
         <div className="grid grid-cols-2 gap-2.5">
           {Object.entries(def.layouts).map(([key, label]) => (
             <button
@@ -213,18 +221,20 @@ export default function SectionPanel({ api, section: s, business, categories, on
           ))}
         </div>
       </Group>
-      {content[s.type]}
-      <Group title="Apariencia de esta sección">
-        <Segments label="Color de fondo" options={TONES} value={s.tone || 'base'} onChange={(tone) => set({ tone: tone === 'base' ? undefined : tone })} />
-        {!['portada', 'banner'].includes(s.type) && (
-          <Segments
-            label="Encabezado"
-            options={{ auto: { label: 'El de la tienda' }, ...HEADS }}
-            value={s.head || 'auto'}
-            onChange={(head) => set({ head: head === 'auto' ? undefined : head })}
-          />
-        )}
+      <Group title="Color de fondo">
+        <Segments options={TONES} value={s.tone || 'base'} onChange={(tone) => set({ tone: tone === 'base' ? undefined : tone })} />
       </Group>
+      {!['portada', 'banner'].includes(s.type) && (
+        <More label="Más ajustes">
+          <Group title="Encabezado de esta sección">
+            <Segments
+              options={{ auto: { label: 'El de la tienda' }, ...HEADS }}
+              value={s.head || 'auto'}
+              onChange={(head) => set({ head: head === 'auto' ? undefined : head })}
+            />
+          </Group>
+        </More>
+      )}
       <div className="p-5 flex gap-2">
         <button
           onClick={() => {
@@ -241,6 +251,7 @@ export default function SectionPanel({ api, section: s, business, categories, on
           onClick={() => {
             api.setStudio({ sections: sections.filter((x) => x.id !== s.id) });
             onBack();
+            onRemoved();
           }}
           className="flex-1 py-2.5 border border-red-300 text-red-700 rounded-md text-sm font-medium"
         >
@@ -252,7 +263,13 @@ export default function SectionPanel({ api, section: s, business, categories, on
 }
 
 /** Lista editable de pares título y texto (puntos, preguntas). */
-function Pairs({ items, max, labels, add, onChange }: {
+function Pairs({
+  items,
+  max,
+  labels,
+  add,
+  onChange,
+}: {
   items: [string, string][];
   max: number;
   labels: [string, string];
@@ -260,7 +277,10 @@ function Pairs({ items, max, labels, add, onChange }: {
   onChange: (items: [string, string][], key?: string) => void;
 }) {
   const edit = (i: number, at: 0 | 1, value: string) =>
-    onChange(items.map((x, j) => (j === i ? (at === 0 ? [value, x[1]] : [x[0], value]) : x)), `${i}-${at}`);
+    onChange(
+      items.map((x, j) => (j === i ? (at === 0 ? [value, x[1]] : [x[0], value]) : x)),
+      `${i}-${at}`,
+    );
   return (
     <div className="mt-4">
       {items.map(([a, b], i) => (

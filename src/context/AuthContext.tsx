@@ -33,7 +33,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const snap = await getDocs(q);
     if (!snap.empty) {
       setBusiness(snap.docs[0].data() as Business);
-    } else {
+    } else if (!snap.metadata?.fromCache) {
+      // Sin internet la lista llega vacía: eso no significa que no tenga tienda.
       setBusiness(null);
     }
   }

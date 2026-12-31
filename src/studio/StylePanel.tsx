@@ -3,7 +3,7 @@ import { textOn } from '../config/design';
 import { FONT_LIST, fontFamily, loadFonts } from '../config/fonts';
 import { CARDS, HEADS, PALETTES, STYLE_CHOICES, WEIGHTS } from '../config/studio';
 import { StudioStyle } from '../types';
-import { Color, Group, Segments, field } from './controls';
+import { Color, Group, More, Segments, field } from './controls';
 import { StudioApi } from './useStudio';
 
 const headings = Object.keys(FONT_LIST).filter((k) => FONT_LIST[k].kind !== 'texto');
@@ -54,19 +54,9 @@ export default function StylePanel({ api, sample }: { api: StudioApi; sample: st
           })}
         </div>
         <Color label="Color de tu marca" value={primaryColor} onChange={(v) => api.change((d) => ({ ...d, primaryColor: v }), 'marca')} />
-        <Color label="Fondo" value={style.background} onChange={(background) => api.setStyle({ background }, 'fondo')} />
-        <Color label="Secciones oscuras" value={style.dark || '#16171B'} onChange={(dark) => api.setStyle({ dark }, 'oscuro')} />
-        <Color
-          label="Texto"
-          value={style.ink || textOn(style.background)}
-          onChange={(ink) => api.setStyle({ ink }, 'texto')}
-          onReset={style.ink ? () => api.setStyle({ ink: undefined }) : undefined}
-        />
-        <p className="text-sm text-black/65 mt-3">Si una combinación no se lee bien, la tienda ajusta el tono sola.</p>
       </Group>
 
-      <Group title="Letra">
-        <p className="text-sm text-black/65 mb-1.5">Títulos</p>
+      <Group title="Letra de los títulos">
         <div className="grid grid-cols-2 gap-2 mb-4">
           {headings.map((k) => (
             <button
@@ -82,43 +72,58 @@ export default function StylePanel({ api, sample }: { api: StudioApi; sample: st
             </button>
           ))}
         </div>
-        <label className="block mb-4">
-          <span className="block text-sm text-black/65 mb-1">Textos</span>
-          <select value={style.bodyFont} onChange={(e) => api.setStyle({ bodyFont: e.target.value })} className={field}>
-            {bodies.map((k) => (
-              <option key={k} value={k}>
-                {FONT_LIST[k].label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {choice('titleSize', 'Tamaño de los títulos')}
-        <Segments
-          label="Grosor de los títulos"
-          options={WEIGHTS as unknown as Record<string, { label: string }>}
-          value={String(style.headingWeight)}
-          onChange={(v) => api.setStyle({ headingWeight: Number(v) })}
-        />
-        <Segments label="Encabezado de las secciones" options={HEADS} value={studio.head} onChange={(head) => api.setStudio({ head })} />
+        {choice('titleSize', 'Tamaño')}
       </Group>
 
       <Group title="Productos">
         <Segments label="Tarjeta" options={CARDS} value={studio.card} onChange={(card) => api.setStudio({ card })} />
         {choice('photo', 'Forma de las fotos')}
-        {choice('photoEffect', 'Tratamiento de las fotos')}
       </Group>
 
-      <Group title="Espacio y formas">
-        {choice('spacing', 'Espacio entre secciones')}
-        {choice('corners', 'Esquinas')}
-        {choice('borders', 'Bordes de las tarjetas')}
-        {choice('shadow', 'Sombra')}
-      </Group>
+      <More label="Más ajustes">
+        <Group title="Más colores">
+          <Color label="Fondo" value={style.background} onChange={(background) => api.setStyle({ background }, 'fondo')} />
+          <Color label="Secciones oscuras" value={style.dark || '#16171B'} onChange={(dark) => api.setStyle({ dark }, 'oscuro')} />
+          <Color
+            label="Texto"
+            value={style.ink || textOn(style.background)}
+            onChange={(ink) => api.setStyle({ ink }, 'texto')}
+            onReset={style.ink ? () => api.setStyle({ ink: undefined }) : undefined}
+          />
+          <p className="text-sm text-black/65 mt-3">Si una combinación no se lee bien, la tienda ajusta el tono sola.</p>
+        </Group>
+        <Group title="Más de la letra">
+          <label className="block mb-4">
+            <span className="block text-sm text-black/65 mb-1">Letra de los textos</span>
+            <select value={style.bodyFont} onChange={(e) => api.setStyle({ bodyFont: e.target.value })} className={field}>
+              {bodies.map((k) => (
+                <option key={k} value={k}>
+                  {FONT_LIST[k].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Segments
+            label="Grosor de los títulos"
+            options={WEIGHTS as unknown as Record<string, { label: string }>}
+            value={String(style.headingWeight)}
+            onChange={(v) => api.setStyle({ headingWeight: Number(v) })}
+          />
+          <Segments label="Encabezado de las secciones" options={HEADS} value={studio.head} onChange={(head) => api.setStudio({ head })} />
+        </Group>
+        <Group title="Espacio y formas">
+          {choice('spacing', 'Espacio entre secciones')}
+          {choice('corners', 'Esquinas')}
+          {choice('borders', 'Bordes de las tarjetas')}
+          {choice('shadow', 'Sombra')}
+          {choice('photoEffect', 'Efecto de las fotos')}
+        </Group>
 
-      <Group title="Botones">
-        {choice('buttons', 'Forma')}
-        {choice('buttonFill', 'Botón principal')}
-      </Group>
+        <Group title="Botones">
+          {choice('buttons', 'Forma')}
+          {choice('buttonFill', 'Botón principal')}
+        </Group>
+      </More>
     </>
   );
 }

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import Dialog, { dialogMain, dialogOther, dialogPlain } from '../components/Dialog';
+import PublishedDialog from '../components/PublishedDialog';
 import { useAuth } from '../context/AuthContext';
 import { PLAN_FEATURES, getPlanFeatures } from '../config/plans';
 import { STUDIO_LEVEL } from '../config/studio';
-import { storePath } from '../config/site';
-import { Business, Category } from '../types';
+import { storePath, storeUrl } from '../config/site';
+import { Business, Category, Product } from '../types';
 import Canvas, { DEVICES, Device } from '../studio/Canvas';
 import { Glyph } from '../studio/controls';
 import PresetPanel from '../studio/PresetPanel';
@@ -15,8 +17,9 @@ import SectionPanel, { FooterPanel, NavPanel } from '../studio/SectionPanel';
 import StylePanel from '../studio/StylePanel';
 import { useStudio } from '../studio/useStudio';
 
-type Tab = 'secciones' | 'estilo' | 'disenos';
-const TABS: Record<Tab, string> = { secciones: 'Secciones', estilo: 'Estilo', disenos: 'Diseños' };
+type Tab = 'disenos' | 'secciones' | 'estilo';
+// En el orden en que se arma una tienda.
+const TABS: Record<Tab, string> = { disenos: 'Diseños', secciones: 'Contenido', estilo: 'Estilo' };
 const PAGES = [
   { label: 'Inicio', path: '/' },
   { label: 'Catálogo', path: '/?ver=todo' },
@@ -35,16 +38,19 @@ export default function Studio() {
 
 function Editor({ business, refresh }: { business: Business; refresh: () => Promise<void> }) {
   const api = useStudio(business, refresh);
-  const { draft, status, dirty } = api;
+  const { draft, status, dirty, unsaved } = api;
+  const navigate = useNavigate();
   const frame = useRef<HTMLIFrameElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const [tab, setTab] = useState<Tab>('secciones');
+  const [tab, setTab] = useState<Tab>(business.studio || api.recovered ? 'secciones' : 'disenos');
   const [open, setOpen] = useState(''); // sección abierta, "menu" o "pie"
   const [device, setDevice] = useState<Device>(() => (window.innerWidth < 1024 ? 'celular' : 'computadora'));
   const [page, setPage] = useState('/');
   const [full, setFull] = useState(false); // celular: ver solo la tienda
-  const [askUpgrade, setAskUpgrade] = useState(false);
+  const [dialog, setDialog] = useState<'' | 'publicado' | 'salir' | 'plan'>('');
+  const [notice, setNotice] = useState(''); // aviso corto con opción de deshacer
   const [categories, setCategories] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<string[]>([]); // para las miniaturas de los diseños
 
   const allowed = getPlanFeatures(business).designLevel >= STUDIO_LEVEL;
   const active = !!business.studio?.active;
@@ -53,6 +59,9 @@ function Editor({ business, refresh }: { business: Business; refresh: () => Prom
   useEffect(() => {
     getDocs(query(collection(db, 'categories'), where('businessId', '==', business.id)))
       .then((snap) => setCategories(snap.docs.map((d) => (d.data() as Category).name)))
+      .catch(() => {});
+    getDocs(query(collection(db, 'products'), where('businessId', '==', business.id), limit(12)))
+      .then((snap) => setPhotos(snap.docs.map((d) => (d.data() as Product).imageUrl).filter((u): u is string => !!u)))
       .catch(() => {});
   }, [business.id]);
 
@@ -95,42 +104,53 @@ function Editor({ business, refresh }: { business: Business; refresh: () => Prom
     if (id && page !== '/') goTo('/');
   }
 
-  // Avisa antes de cerrar con cambios sin publicar.
-  const edited = dirty && api.canUndo;
+  // El borrador se queda en este aparato. Solo si el navegador no deja guardarlo se avisa al cerrar.
+  const atRisk = unsaved && !api.kept;
   useEffect(() => {
-    if (!edited) return;
+    if (!atRisk) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [edited]);
+  }, [atRisk]);
 
-  const publish = () => (allowed ? api.save() : setAskUpgrade(true));
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 7000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const leave = () => navigate('/dashboard/diseno');
+  async function publish(thenLeave = false) {
+    setNotice('');
+    if (!allowed) return setDialog('plan');
+    const ok = await api.save();
+    if (!ok) return setDialog('');
+    if (thenLeave) leave();
+    else setDialog('publicado');
+  }
   const iconButton = 'w-10 h-10 flex items-center justify-center rounded-md disabled:opacity-30 hover:bg-white/10';
 
-  const message =
+  const [message, action]: [string, { label: string; run: () => void }?] =
     status === 'error'
-      ? 'No se pudo publicar. Revisa tu internet e intenta de nuevo.'
-      : status === 'saved' && !dirty
-      ? 'Publicado. Tus clientes ya lo ven.'
+      ? ['No se pudo publicar. Tus cambios siguen aquí. Revisa tu internet.', { label: 'Intentar otra vez', run: () => publish() }]
+      : status === 'saving'
+      ? ['Publicando tus cambios...']
+      : api.recovered
+      ? ['Recuperamos los cambios que no habías publicado.', { label: 'Descartarlos', run: api.discard }]
+      : !dirty
+      ? ['Todo publicado.']
       : !allowed
-      ? `Pruébalo todo. Para publicarlo se necesita el plan ${PLAN_FEATURES.negocio.label}.`
-      : dirty
-      ? 'Tus clientes no ven los cambios hasta que publiques.'
-      : 'Tu tienda está al día.';
+      ? [`Pruébalo todo. Para publicarlo se necesita el plan ${PLAN_FEATURES.negocio.label}.`]
+      : unsaved
+      ? ['Tienes cambios sin publicar.']
+      : ['Elige un diseño, pon tus textos y fotos, y publica.'];
 
   return (
     <div className="h-dvh flex flex-col bg-[#E9EAEC] text-bizly-ink overflow-hidden">
       <header className="shrink-0 h-14 bg-bizly-dark text-white flex items-center gap-1 lg:gap-2 px-2 lg:px-4">
-        <Link
-          to="/dashboard/diseno"
-          onClick={(e) => {
-            if (edited && !window.confirm('Tienes cambios sin publicar. ¿Salir y perderlos?')) e.preventDefault();
-          }}
-          aria-label="Salir de Studio"
-          className={iconButton}
-        >
+        <button aria-label="Salir de Studio" onClick={() => (unsaved ? setDialog('salir') : leave())} className={iconButton}>
           <Glyph name="back" />
-        </Link>
+        </button>
         <h1 className="font-heading font-bold tracking-tight text-[15px] lg:text-lg whitespace-nowrap mr-auto lg:w-[290px] lg:mr-0">BIZLY STUDIO</h1>
 
         <select
@@ -161,17 +181,28 @@ function Editor({ business, refresh }: { business: Business; refresh: () => Prom
           <Glyph name="redo" />
         </button>
         <button
-          onClick={publish}
+          onClick={() => publish()}
           disabled={status === 'saving' || !dirty}
-          className="shrink-0 h-10 px-4 lg:px-6 rounded-md bg-bizly-green text-white text-sm font-semibold disabled:opacity-50"
+          className={`shrink-0 h-10 px-4 lg:px-6 rounded-md text-white text-sm font-semibold flex items-center gap-1.5 ${dirty ? 'bg-bizly-green' : 'bg-white/10'}`}
         >
-          {status === 'saving' ? 'Publicando...' : 'Publicar'}
+          {!dirty && <Glyph name="check" size={16} />}
+          {status === 'saving' ? 'Publicando...' : dirty ? 'Publicar' : 'Publicado'}
         </button>
       </header>
 
-      <p role="status" className={`shrink-0 px-4 py-1.5 text-[13px] text-center ${status === 'error' ? 'bg-red-100 text-red-800' : 'bg-white border-b border-black/10 text-black/70'}`}>
-        {message}
-      </p>
+      <div className={`shrink-0 px-4 min-h-[34px] text-[13px] flex items-center justify-center gap-x-3 text-center ${status === 'error' ? 'bg-red-100 text-red-800' : 'bg-white border-b border-black/10 text-black/75'}`}>
+        <p role="status" className="py-1.5">{message}</p>
+        {action && (
+          <button onClick={action.run} className="shrink-0 py-1.5 font-semibold underline underline-offset-4">
+            {action.label}
+          </button>
+        )}
+        {active && !dirty && (
+          <a href={storeUrl(business)} target="_blank" rel="noreferrer" className="shrink-0 py-1.5 font-semibold text-bizly-green underline underline-offset-4">
+            Ver mi tienda
+          </a>
+        )}
+      </div>
 
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row-reverse">
         <div className={`relative lg:flex-1 lg:h-auto min-w-0 p-2.5 lg:p-5 ${full ? 'flex-1' : 'h-[42%]'}`}>
@@ -195,7 +226,7 @@ function Editor({ business, refresh }: { business: Business; refresh: () => Prom
           </div>
         )}
 
-        <aside className={`bg-white flex-1 min-h-0 lg:flex-none lg:w-[372px] flex flex-col border-t lg:border-t-0 lg:border-r border-black/15 ${full ? 'max-lg:hidden' : ''}`}>
+        <aside className={`relative bg-white flex-1 min-h-0 lg:flex-none lg:w-[372px] flex flex-col border-t lg:border-t-0 lg:border-r border-black/15 ${full ? 'max-lg:hidden' : ''}`}>
           <div role="tablist" className="shrink-0 flex border-b border-black/15">
             {(Object.keys(TABS) as Tab[]).map((t) => (
               <button
@@ -218,7 +249,9 @@ function Editor({ business, refresh }: { business: Business; refresh: () => Prom
             ) : tab === 'disenos' ? (
               <PresetPanel
                 api={api}
-                onApply={() => {
+                photos={photos}
+                onApply={(name) => {
+                  setNotice(`Diseño ${name} puesto. Tus textos y fotos siguen ahí.`);
                   if (page !== '/') goTo('/');
                   post({ type: 'bizly-top' });
                 }}
@@ -228,14 +261,17 @@ function Editor({ business, refresh }: { business: Business; refresh: () => Prom
             ) : open === 'pie' ? (
               <FooterPanel api={api} onBack={() => setOpen('')} />
             ) : section ? (
-              <SectionPanel api={api} section={section} business={business} categories={categories} onBack={() => setOpen('')} onOpen={openSection} />
+              <SectionPanel api={api} section={section} business={business} categories={categories} onBack={() => setOpen('')} onOpen={openSection} onRemoved={() => setNotice('Quitaste una sección.')} />
             ) : (
               <>
                 <SectionList api={api} onOpen={openSection} />
                 {active && allowed && (
                   <div className="p-5 text-sm">
                     <button
-                      onClick={() => window.confirm('Tu tienda volverá al diseño normal. Lo que hiciste en Studio se guarda para después.') && api.save(false)}
+                      onClick={async () => {
+                        if (!window.confirm('Tu tienda volverá al diseño normal. Lo que publicaste en Studio se guarda para después.')) return;
+                        if (await api.save(false)) setNotice('Tu tienda ya usa el diseño normal.');
+                      }}
                       className="underline underline-offset-4 py-1"
                     >
                       Volver al diseño normal
@@ -245,25 +281,73 @@ function Editor({ business, refresh }: { business: Business; refresh: () => Prom
               </>
             )}
           </div>
+          {notice && (
+            <div className="absolute bottom-3 inset-x-3 z-20 bg-bizly-dark text-white rounded-md shadow-lg flex items-center gap-2 pl-4 pr-1 min-h-12 text-sm">
+              <p role="status" className="flex-1 py-2">{notice}</p>
+              {api.canUndo && status !== 'saved' && (
+                <button
+                  onClick={() => {
+                    api.undo();
+                    setNotice('');
+                  }}
+                  className="shrink-0 px-3 h-11 font-semibold underline underline-offset-4"
+                >
+                  Deshacer
+                </button>
+              )}
+              <button aria-label="Cerrar aviso" onClick={() => setNotice('')} className="shrink-0 w-10 h-11 flex items-center justify-center">
+                <Glyph name="close" size={14} />
+              </button>
+            </div>
+          )}
         </aside>
       </div>
 
-      {askUpgrade && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setAskUpgrade(false)} />
-          <div role="dialog" aria-modal="true" aria-label="Plan necesario" className="relative bg-white rounded-lg p-6 w-full max-w-sm">
-            <h2 className="font-heading text-lg font-bold">Publica con el plan {PLAN_FEATURES.negocio.label}</h2>
-            <p className="text-[15px] text-black/70 mt-2">
-              BIZLY STUDIO viene en ese plan, de ${PLAN_FEATURES.negocio.monthlyPrice} MXN al mes. Tu diseño sigue aquí mientras no cierres esta página.
-            </p>
-            <Link to="/dashboard/plan" target="_blank" className="block w-full mt-5 py-3 rounded-md bg-bizly-dark text-white font-semibold text-center">
+      {dialog === 'publicado' && <PublishedDialog business={business} onClose={() => setDialog('')} />}
+
+      {dialog === 'salir' && (
+        <Dialog title="Tienes cambios sin publicar" onClose={() => setDialog('')}>
+          <p className="text-[15px] text-black/70 mt-2">Tus clientes todavía ven tu tienda como estaba antes.</p>
+          <div className="mt-5 space-y-2">
+            <button onClick={() => publish(true)} disabled={status === 'saving'} className={dialogMain}>
+              {status === 'saving' ? 'Publicando...' : 'Publicar y salir'}
+            </button>
+            {api.kept && (
+              <button onClick={leave} className={dialogOther}>
+                Guardar para después
+              </button>
+            )}
+            <button
+              onClick={() => {
+                api.discard();
+                leave();
+              }}
+              className={`${dialogOther} text-red-700`}
+            >
+              Descartar los cambios
+            </button>
+            <button onClick={() => setDialog('')} className={dialogPlain}>
+              Seguir editando
+            </button>
+          </div>
+        </Dialog>
+      )}
+
+      {dialog === 'plan' && (
+        <Dialog title={`Publica con el plan ${PLAN_FEATURES.negocio.label}`} onClose={() => setDialog('')}>
+          <p className="text-[15px] text-black/70 mt-2">
+            BIZLY STUDIO viene en ese plan, de ${PLAN_FEATURES.negocio.monthlyPrice} MXN al mes.
+            {api.kept && ' Tu diseño se queda guardado en este aparato.'}
+          </p>
+          <div className="mt-5 space-y-2">
+            <Link to="/dashboard/plan" target="_blank" className={dialogMain}>
               Ver planes
             </Link>
-            <button onClick={() => setAskUpgrade(false)} className="w-full mt-1 py-3 text-[15px] font-medium">
+            <button onClick={() => setDialog('')} className={dialogPlain}>
               Seguir probando
             </button>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

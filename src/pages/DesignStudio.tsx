@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import PanelLayout from '../components/PanelLayout';
 import ImageUploader from '../components/ImageUploader';
 import CoverUploader from '../components/CoverUploader';
+import PublishedDialog from '../components/PublishedDialog';
 import TrialButton from '../components/TrialButton';
 import { StoreDesign } from '../types';
 import { PLAN_FEATURES, canStartTrial, getPlanFeatures } from '../config/plans';
@@ -32,6 +33,7 @@ import { ALL_ENGINES, EngineKey, SECTION_DEFS, THEMES, ThemeKey, getSectionOrder
 import { SectionThumb } from '../studio/Thumbs';
 import { storePath } from '../config/site';
 import { extractDominantColor } from '../utils/extractDominantColor';
+import { fingerprint } from '../utils/fingerprint';
 import { deleteCloudinaryImage } from '../cloudinary/deleteImage';
 
 interface Draft {
@@ -50,17 +52,6 @@ function clean<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
 
-/** Texto comparable: mismas opciones = mismo texto, sin importar el orden. */
-function fingerprint(value: unknown): string {
-  const sort = (v: any): any =>
-    Array.isArray(v)
-      ? v.map(sort)
-      : v && typeof v === 'object'
-      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sort(v[k])]))
-      : v;
-  return JSON.stringify(sort(clean(value)));
-}
-
 /** Imágenes de Cloudinary que usa un diseño, para borrar las que ya no se usan. */
 function imageIds(d?: StoreDesign): string[] {
   return [d?.banner?.imageId, ...(d?.gallery || []).map((g) => g.id)].filter((x): x is string => !!x);
@@ -75,6 +66,7 @@ export default function DesignStudio() {
   const [view, setView] = useState<'editar' | 'ver'>('editar');
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [askUpgrade, setAskUpgrade] = useState(false);
+  const [published, setPublished] = useState(false);
   const [colorError, setColorError] = useState('');
 
   useEffect(() => {
@@ -193,11 +185,13 @@ export default function DesignStudio() {
       const after = imageIds(next);
       before.filter((id) => !after.includes(id)).forEach((id) => deleteCloudinaryImage(id));
       setDraft({ ...draft, design: next });
-      await refreshBusiness();
       setStatus('saved');
+      if (!usesStudio) setPublished(true);
     } catch {
       setStatus('error');
+      return;
     }
+    await refreshBusiness().catch(() => {});
   }
 
   function moveSection(i: number, dir: -1 | 1) {
@@ -580,7 +574,9 @@ export default function DesignStudio() {
             {status === 'error'
               ? 'No se pudo publicar. Revisa tu internet e intenta de nuevo.'
               : status === 'saved' && !dirty
-              ? 'Listo, tus clientes ya lo ven.'
+              ? usesStudio
+                ? 'Guardado. Tu tienda sigue mostrando el diseño de Studio.'
+                : 'Listo, tus clientes ya lo ven.'
               : blocked
               ? `Este diseño es del plan ${neededPlan.label}.`
               : dirty
@@ -598,6 +594,8 @@ export default function DesignStudio() {
           </button>
         </div>
       </div>
+
+      {published && <PublishedDialog business={business} onClose={() => setPublished(false)} />}
 
       {askUpgrade && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">

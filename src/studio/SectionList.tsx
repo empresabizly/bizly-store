@@ -90,6 +90,9 @@ export default function SectionList({ api, onOpen }: Props) {
 
   return (
     <div>
+      <p className="px-5 py-3.5 text-sm text-black/65 border-b border-black/10">
+        Toca una parte de tu tienda para cambiar sus textos y fotos. Arrástrala de los puntos para moverla.
+      </p>
       {fixed('menu', 'Menú de arriba', NAVS[studio.nav.layout].label)}
       <ul>
         {list.map((s, i) => {

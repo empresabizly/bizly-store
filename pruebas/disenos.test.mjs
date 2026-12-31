@@ -70,3 +70,13 @@ test('texto y botones siempre se leen, con cualquier color', () => {
         assert.ok(ratio(v['--accent-on'], v['--accent']) >= 3, `botón ${background} ${brand} ${tone}`);
       }
 });
+
+test('lo que regresa Firestore (llaves en otro orden, sin vacíos) no cuenta como cambio', async () => {
+  await build({ entryPoints: ['src/utils/fingerprint.ts'], bundle: true, format: 'esm', platform: 'node', outfile: 'node_modules/.tmp/huella.mjs' });
+  const { fingerprint } = await import('../node_modules/.tmp/huella.mjs');
+  const draft = { studio: { nav: { tone: 'base', layout: 'linea' }, sections: [{ type: 'portada', id: 'a', title: undefined }] }, primaryColor: '#111111' };
+  const stored = { primaryColor: '#111111', studio: { sections: [{ id: 'a', type: 'portada' }], nav: { layout: 'linea', tone: 'base' } } };
+  assert.equal(fingerprint(draft), fingerprint(stored));
+  const moved = { ...stored, studio: { ...stored.studio, sections: [{ id: 'b', type: 'banner' }, { id: 'a', type: 'portada' }] } };
+  assert.notEqual(fingerprint(moved), fingerprint({ ...moved, studio: { ...moved.studio, sections: [...moved.studio.sections].reverse() } }));
+});

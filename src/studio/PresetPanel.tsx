@@ -4,12 +4,12 @@ import { PRESETS, applyPreset } from '../config/recipes';
 import { PresetThumb } from './Thumbs';
 import { StudioApi } from './useStudio';
 
-export default function PresetPanel({ api, onApply }: { api: StudioApi; onApply: () => void }) {
+export default function PresetPanel({ api, photos, onApply }: { api: StudioApi; photos: string[]; onApply: (name: string) => void }) {
   useEffect(() => loadFonts(PRESETS.map((p) => p.recipe.style.headingFont)), []);
   return (
     <div className="p-4">
       <p className="text-sm text-black/65 px-1 mb-4">
-        Cada uno arma tu tienda de otra forma. Tus textos y fotos se quedan, y puedes deshacer el cambio.
+        Toca uno y míralo en tu tienda. Tus textos y fotos se quedan, y puedes probar todos los que quieras.
       </p>
       <div className="grid grid-cols-2 gap-3">
         {PRESETS.map((p) => (
@@ -18,13 +18,13 @@ export default function PresetPanel({ api, onApply }: { api: StudioApi; onApply:
             aria-pressed={api.draft.studio.preset === p.key}
             onClick={() => {
               api.setStudio(applyPreset(api.draft.studio, p));
-              onApply();
+              onApply(p.label);
             }}
             className={`text-left rounded-md overflow-hidden border-2 ${
               api.draft.studio.preset === p.key ? 'border-bizly-green' : 'border-black/10 hover:border-black/40'
             }`}
           >
-            <PresetThumb preset={p} accent={api.draft.primaryColor} />
+            <PresetThumb preset={p} accent={api.draft.primaryColor} photos={photos} />
             <span className="block p-3 border-t border-black/10">
               <span className="block text-lg leading-tight" style={{ fontFamily: fontFamily(p.recipe.style.headingFont) }}>
                 {p.label}
