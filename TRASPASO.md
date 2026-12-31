@@ -29,9 +29,23 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
 ## Cómo funcionan los planes
 - Los límites están activos (`ENFORCE_PLAN_LIMITS = true`).
 - Prueba gratis de 14 días del plan Emprendedor, una vez por negocio, sin tarjeta.
-- El pago es manual: el cliente paga, manda comprobante y el administrador activa. Los datos de cobro se escriben en el
-  panel de administrador, nunca en el código (este repositorio es público).
+- El pago es automático con Mercado Pago (ver abajo). Mientras falte alguna de sus dos claves, la página vuelve sola al
+  pago manual: el cliente manda comprobante y el administrador activa. Los datos de cobro se escriben en el panel de
+  administrador, nunca en el código (este repositorio es público).
 - Al vencer un plan la tienda vuelve a Gratis; el diseño guardado no se borra y regresa al renovar.
+
+## Cobros con Mercado Pago
+- El cliente toca "Pagar", paga en Mercado Pago y el plan se activa solo. Con efectivo se activa al acreditarse.
+- No es cargo recurrente: se paga por mes y no se renueva solo. El precio siempre sale de `src/config/plans.ts`.
+- `functions/_pagos.js` hace todo; `functions/_firebase.js` escribe en Firestore; `functions/api/` tiene `pagar`,
+  `confirmar-pago` (cuando el cliente regresa) y `mercadopago` (aviso automático).
+- Cada pago queda en la colección `payments`; nadie la puede leer desde la app, solo en la consola de Firebase. Si dice
+  `sin_tienda`, la tienda ya no existía: hay que devolver ese dinero.
+- Una devolución total en Mercado Pago quita el tiempo de ese pago sola.
+- Claves en Cloudflare Pages → bizly-store → Settings → Variables and Secrets → Production, las dos de tipo **Secret**, y
+  después volver a publicar: `MP_ACCESS_TOKEN` (Access Token de producción) y `FIREBASE_SERVICE_ACCOUNT` (el archivo JSON
+  completo de Firebase → Configuración del proyecto → Cuentas de servicio, proyecto `bizly-store`). Nunca van en el código.
+- Las reglas de Firestore no cambian.
 
 ## Enlaces y dominios
 - Enlace corto: `dominio/mi-tienda` (el anterior `/tienda/mi-tienda` sigue funcionando). No se cambia después de crearlo.
@@ -57,4 +71,4 @@ No inventar reseñas, estrellas, "envío gratis" ni nada que no se pueda garanti
 "confianza". No prometer en los planes funciones que no existen.
 
 ## Después del lanzamiento
-Cobro automático, conexión automática de dominios, precio o inventario distinto por talla, login con Google, exportar pedidos.
+Cargo recurrente, conexión automática de dominios, precio o inventario distinto por talla, login con Google, exportar pedidos.

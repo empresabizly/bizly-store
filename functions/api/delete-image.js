@@ -2,27 +2,7 @@
 // Es la versión para Cloudflare de netlify/functions/delete-image.js.
 // Variables necesarias (Cloudflare Pages -> Settings -> Variables and Secrets):
 //   CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
-
-// Clave web de Firebase: es pública (la misma de src/firebase/config.ts).
-const FIREBASE_API_KEY = 'AIzaSyCM2z5slUjr8vyEPwASzT7pArS0unQyYvE';
-
-// Le pregunta a Firebase de quién es la sesión. Devuelve el id del usuario o null.
-async function getUserId(authorization) {
-  const idToken = (authorization || '').replace(/^Bearer /, '');
-  if (!idToken) return null;
-  const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ idToken }),
-  });
-  if (!res.ok) return null;
-  const data = await res.json();
-  return data.users?.[0]?.localId || null;
-}
-
-function json(obj, status = 200) {
-  return new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
-}
+import { getUser, json } from '../_firebase.js';
 
 async function sha1Hex(text) {
   const data = new TextEncoder().encode(text);
@@ -40,7 +20,7 @@ export async function onRequestPost({ request, env }) {
   if (!publicId || typeof publicId !== 'string') return json({ error: 'Falta publicId.' }, 400);
 
   // Cada quien solo borra lo suyo: sus fotos viven en bizly/users/{su id}/...
-  const uid = await getUserId(request.headers.get('Authorization')).catch(() => null);
+  const uid = (await getUser(request).catch(() => null))?.uid;
   if (!uid) return json({ error: 'Inicia sesión.' }, 401);
   if (!publicId.startsWith(`bizly/users/${uid}/`)) return json({ error: 'Esa imagen no es tuya.' }, 403);
 

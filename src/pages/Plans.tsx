@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
@@ -9,11 +9,25 @@ import CustomDesignCard from '../components/CustomDesignCard';
 import { Business, PaymentRequest } from '../types';
 import { PAID_PLANS, PLAN_FEATURES, canStartTrial, getEffectivePlan } from '../config/plans';
 import { usePaymentConfig } from '../utils/paymentConfig';
+import { PaymentStatus, checkPayment, onlinePaymentReady, startPayment } from '../utils/onlinePayment';
 import { openWhatsApp } from '../utils/whatsapp';
 import { storeUrl } from '../config/site';
 
+const RESULTS: Record<Exclude<PaymentStatus, 'ajeno'> | 'revisando' | 'error', { title: string; text: string }> = {
+  revisando: { title: 'Revisando tu pago...', text: 'Tarda unos segundos. No cierres esta página.' },
+  activado: { title: 'Listo, tu plan ya está activo', text: 'Ya puedes usar todo lo que incluye.' },
+  pendiente: {
+    title: 'Tu pago está en proceso',
+    text: 'Si pagas en efectivo o por transferencia, tu plan se activa solo cuando se acredite. No tienes que avisarnos.',
+  },
+  rechazado: { title: 'El pago no pasó', text: 'No se te cobró. Intenta con otra tarjeta u otra forma de pago.' },
+  devuelto: { title: 'Este pago fue devuelto', text: 'El tiempo de ese pago se quitó de tu plan.' },
+  error: { title: 'Todavía no pudimos revisar tu pago', text: 'Si se acreditó, tu plan se activa solo en unos minutos.' },
+};
+
 export default function Plans() {
-  const { business, loading } = useAuth();
+  const { business, loading, refreshBusiness } = useAuth();
+  const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const config = usePaymentConfig();
   const [plan, setPlan] = useState<Business['plan'] | null>(null);
@@ -22,6 +36,32 @@ export default function Plans() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [online, setOnline] = useState<boolean | null>(null); // Mercado Pago encendido
+  const [result, setResult] = useState<PaymentStatus | 'revisando' | 'error' | null>(null);
+
+  useEffect(() => {
+    onlinePaymentReady().then(setOnline);
+  }, []);
+
+  // Regreso de Mercado Pago: trae el número de pago en la dirección.
+  const paymentId = params.get('payment_id') || params.get('collection_id');
+  const ready = !!business;
+  useEffect(() => {
+    if (!ready || !paymentId) return;
+    if (!/^\d+$/.test(paymentId)) {
+      setParams({}, { replace: true }); // regresó sin pagar
+      return;
+    }
+    setResult('revisando');
+    checkPayment(paymentId)
+      .then(async (status) => {
+        if (status === 'activado') await refreshBusiness();
+        setResult(status);
+        setParams({}, { replace: true }); // recargar no lo revisa otra vez
+      })
+      .catch(() => setResult('error'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, paymentId]);
 
   useEffect(() => {
     if (!loading && !business) navigate('/onboarding');
@@ -44,6 +84,18 @@ export default function Plans() {
   // El enlace de cobro es por un mes; para varios meses se paga por transferencia.
   const link = onlineLink && /^https:\/\//.test(onlineLink) && (months === 1 || !config?.account) ? onlineLink : undefined;
   const canPay = !!(config && (config.account || link));
+
+  async function payOnline() {
+    if (!business || !plan) return;
+    setSending(true);
+    setError('');
+    try {
+      window.location.href = await startPayment(business.id, plan, months);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo abrir el pago.');
+      setSending(false);
+    }
+  }
 
   async function sendReceipt() {
     if (!business || !plan) return;
@@ -105,7 +157,24 @@ export default function Plans() {
           </p>
         </div>
 
-        {pending && (
+        {result && result !== 'ajeno' && (
+          <div
+            role="status"
+            className={`rounded-xl p-5 ${
+              result === 'activado' ? 'bg-green-50 text-green-900' : result === 'rechazado' ? 'bg-red-50 text-red-900' : 'bg-amber-50 text-amber-900'
+            }`}
+          >
+            <p className="font-semibold">{RESULTS[result].title}</p>
+            <p className="text-sm mt-1">{RESULTS[result].text}</p>
+            {result === 'error' && (
+              <button onClick={() => window.location.reload()} className="mt-3 text-sm font-semibold underline underline-offset-4">
+                Revisar otra vez
+              </button>
+            )}
+          </div>
+        )}
+
+        {pending && result !== 'activado' && (
           <p className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-sm">
             Recibimos tu aviso de pago del plan {PLAN_FEATURES[pending.plan].label}. Lo activamos en cuanto revisemos tu
             comprobante.
@@ -185,7 +254,29 @@ export default function Plans() {
               Total: <strong className="text-2xl text-bizly-ink">${amount} MXN</strong>
             </p>
 
-            {config === null ? (
+            {current !== 'gratis' && current !== plan && (
+              <p className="text-sm text-black/70 mt-3">
+                El cambio es inmediato. Los días que te quedan del plan {PLAN_FEATURES[current].label} no se suman al nuevo.
+              </p>
+            )}
+
+            {online && (
+              <div className="mt-5">
+                <button
+                  onClick={payOnline}
+                  disabled={sending}
+                  className="w-full py-3.5 rounded-full bg-bizly-green text-white font-semibold disabled:opacity-60"
+                >
+                  {sending ? 'Abriendo Mercado Pago...' : `Pagar $${amount} con Mercado Pago`}
+                </button>
+                <p className="text-sm text-black/60 mt-2 text-center">
+                  Tarjeta, transferencia o efectivo en tiendas. Tu plan se activa al acreditarse el pago.
+                </p>
+                {error && <p className="text-sm text-red-600 mt-2 text-center">{error}</p>}
+              </div>
+            )}
+
+            {online ? null : config === null || online === null ? (
               <p className="text-sm text-black/50 mt-4">Cargando datos de pago...</p>
             ) : !canPay ? (
               <p className="text-sm bg-black/[0.03] rounded-lg p-4 mt-4">
@@ -224,7 +315,7 @@ export default function Plans() {
               </div>
             )}
 
-            {(canPay || config?.whatsapp) && (
+            {online === false && (canPay || config?.whatsapp) && (
               <button
                 onClick={
                   canPay
@@ -241,7 +332,7 @@ export default function Plans() {
                 {sending ? 'Enviando...' : canPay ? 'Ya pagué, mandar comprobante' : 'Escribir por WhatsApp'}
               </button>
             )}
-            {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
+            {!online && error && <p className="text-xs text-red-600 mt-2">{error}</p>}
             <p className="text-xs text-black/50 mt-4">
               Al pagar aceptas los{' '}
               <Link to="/terminos" className="underline">

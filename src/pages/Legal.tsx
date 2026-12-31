@@ -54,6 +54,10 @@ export function Privacy() {
           <strong>Si compras en una tienda:</strong> tu nombre, tu teléfono si decides escribirlo, y tu pedido. Esos datos
           los recibe el negocio al que le compras, que es responsable de cómo los usa.
         </p>
+        <p>
+          <strong>Si pagas un plan en línea:</strong> el pago lo procesa Mercado Pago, que recibe tu correo y tus datos de pago
+          con su propio aviso de privacidad. Nosotros solo guardamos el número de pago, el plan, los meses y el monto.
+        </p>
         <p>No pedimos ni guardamos números de tarjeta, ni datos sensibles.</p>
       </Block>
       <Block title="Para qué los usamos">
@@ -114,8 +118,9 @@ export function Terms() {
       </Block>
       <Block title="Planes y pagos">
         <p>
-          Hay un plan gratis y planes de pago mensuales con los precios que se muestran en el sitio. Los pagos se revisan a
-          mano y el plan se activa al confirmarlos. Los planes no se renuevan solos: al vencer, tu tienda pasa al plan Gratis
+          Hay un plan gratis y planes de pago mensuales con los precios que se muestran en el sitio. Puedes pagar en
+          línea con Mercado Pago, y el plan se activa al acreditarse, o por transferencia cuando esté disponible, y se activa al
+          confirmarla. Los planes no se renuevan solos: al vencer, tu tienda pasa al plan Gratis
           y conservas tus productos y tu diseño guardado.
         </p>
         <p>
@@ -157,7 +162,8 @@ export function Refunds() {
           ese plazo no se devuelven los días ya usados.
         </p>
         <p>
-          Escribe a <Mail /> con el nombre de tu tienda y tu comprobante. Devolvemos el dinero por transferencia.
+          Escribe a <Mail /> con el nombre de tu tienda y tu comprobante. Devolvemos el dinero por Mercado Pago o
+          por transferencia, según cómo pagaste.
         </p>
       </Block>
       <Block title="Si compraste en una tienda">
