@@ -1,13 +1,10 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { collection, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, query, where, orderBy, limit } from 'firebase/firestore';
+import { collection, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, query, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import PanelLayout from '../components/PanelLayout';
 import { AccessCode, Business, PaymentConfig, PaymentRequest } from '../types';
-import GrowthPanel from '../growth/GrowthPanel';
-import { PaymentRow } from '../growth/funnel';
-import PaymentsPanel from '../components/PaymentsPanel';
 import { PAID_PLANS, PLAN_FEATURES, getEffectivePlan } from '../config/plans';
 
 const GRANTABLE_PLANS = PAID_PLANS;
@@ -41,7 +38,6 @@ export default function Admin() {
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [domains, setDomains] = useState<Business[]>([]);
   const [pay, setPay] = useState<PaymentConfig>({});
-  const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [payMsg, setPayMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [manualMsg, setManualMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -62,15 +58,13 @@ export default function Admin() {
           const list = snap.docs.map((d) => d.data() as AccessCode);
           list.sort((a, b) => b.createdAt - a.createdAt);
           setCodes(list);
-          const [reqSnap, paySnap, domainSnap, paidSnap] = await Promise.all([
+          const [reqSnap, paySnap, domainSnap] = await Promise.all([
             getDocs(collection(db, 'paymentRequests')),
             getDoc(doc(db, 'config', 'pagos')),
             getDocs(query(collection(db, 'businesses'), where('domainRequest', '>', ''))),
-            getDocs(query(collection(db, 'payments'), orderBy('createdAt', 'desc'), limit(500))),
           ]);
           setRequests(reqSnap.docs.map((d) => d.data() as PaymentRequest).sort((a, b) => a.createdAt - b.createdAt));
           setDomains(domainSnap.docs.map((d) => d.data() as Business));
-          setPayments(paidSnap.docs.map((d) => d.data() as PaymentRow));
           if (paySnap.exists()) setPay(paySnap.data() as PaymentConfig);
         }
       } catch {
@@ -234,7 +228,7 @@ export default function Admin() {
   }
 
   return (
-    <PanelLayout active="configuracion">
+    <PanelLayout active="admin">
 
       <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8">
         {!isAdmin ? (
@@ -269,7 +263,10 @@ export default function Admin() {
               </p>
             )}
 
-            <PaymentsPanel payments={payments} />
+            <Link to="/dashboard/ventas" className="flex items-center justify-between gap-4 bg-white rounded-xl border border-black/10 p-5 font-semibold">
+              Ver ventas de planes, renovaciones y crecimiento
+              <span aria-hidden className="text-bizly-green">Abrir</span>
+            </Link>
 
             {requests.length > 0 && (
             <section>
@@ -333,10 +330,6 @@ export default function Admin() {
                 </div>
               </section>
             )}
-
-            <section>
-              <GrowthPanel />
-            </section>
 
             <section>
               <h2 className="font-heading text-lg font-semibold mb-1">WhatsApp de atención</h2>

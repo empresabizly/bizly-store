@@ -2,12 +2,14 @@ import { ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getPlanFeatures } from '../config/plans';
+import { useIsAdmin } from '../utils/admin';
+import RenewalBar from './RenewalBar';
 import { useInstall } from '../utils/install';
 import { storePath, storeUrl, withoutProtocol } from '../config/site';
 
 export type PanelTab =
   | 'resumen' | 'pedidos' | 'productos' | 'categorias' | 'cupones' | 'estadisticas'
-  | 'diseno' | 'enlace' | 'invitar' | 'plan' | 'configuracion';
+  | 'diseno' | 'enlace' | 'invitar' | 'plan' | 'configuracion' | 'ventas' | 'admin';
 
 const ICONS: Record<PanelTab, ReactNode> = {
   resumen: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
@@ -20,6 +22,8 @@ const ICONS: Record<PanelTab, ReactNode> = {
   enlace: <path d="M10 14a4 4 0 005.7 0l3-3A4 4 0 0013 5.3l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" />,
   invitar: <path d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M18 8v6M15 11h6" />,
   plan: <path d="M3 6h18v12H3zM3 10h18" />,
+  ventas: <path d="M4 19h16M6 15l4-4 3 3 6-7M15 7h4v4" />,
+  admin: <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" />,
   configuracion: <path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4" />,
 };
 
@@ -51,10 +55,20 @@ const GROUPS: { title?: string; tabs: { key: PanelTab; label: string; to: string
   },
 ];
 
+// Solo aparece para el administrador de Bizly Store.
+const OWNER_GROUP: (typeof GROUPS)[number] = {
+  title: 'Bizly Store (solo tú)',
+  tabs: [
+    { key: 'ventas', label: 'Ventas de planes', to: '/dashboard/ventas' },
+    { key: 'admin', label: 'Administrar', to: '/dashboard/admin' },
+  ],
+};
+
 /** Marco del panel del dueño: menú a la izquierda en computadora, desplegable en celular. */
 export default function PanelLayout({ active, children }: { active: PanelTab; children: ReactNode }) {
   const { business, logout } = useAuth();
   const app = useInstall();
+  const isAdmin = useIsAdmin(business?.ownerId);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -86,7 +100,7 @@ export default function PanelLayout({ active, children }: { active: PanelTab; ch
     <div className="h-full flex flex-col bg-bizly-dark text-white">
       <div className="px-5 pt-6 pb-4">{identity}</div>
       <nav aria-label="Panel" className="flex-1 overflow-y-auto px-3 pb-4">
-        {GROUPS.map((g, i) => (
+        {(isAdmin ? [...GROUPS, OWNER_GROUP] : GROUPS).map((g, i) => (
           <div key={i} className={i ? 'mt-6' : ''}>
             {g.title && <p className="px-3 mb-1.5 text-xs text-white/50">{g.title}</p>}
             {g.tabs.map((t) => (
@@ -158,6 +172,7 @@ export default function PanelLayout({ active, children }: { active: PanelTab; ch
         </div>
       )}
 
+      <RenewalBar business={business} />
       {children}
     </div>
   );

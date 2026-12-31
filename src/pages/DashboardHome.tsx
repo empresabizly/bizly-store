@@ -6,7 +6,6 @@ import { loadProducts } from '../data/catalog';
 import { useAuth } from '../context/AuthContext';
 import PanelLayout from '../components/PanelLayout';
 import { Business, Product, Order, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../types';
-import { PLAN_FEATURES, TRIAL_PLAN, isTrial, trialEnded } from '../config/plans';
 import { tipsFor } from '../growth/advice';
 import TrialOffer from '../components/TrialOffer';
 import { playNotificationSound, requestNotificationPermission, showBrowserNotification } from '../utils/notifications';
@@ -116,7 +115,6 @@ export default function DashboardHome() {
 
         {!loadingData && <SetupSteps business={business} hasProducts={products.length > 0} hasOrders={orders.length > 0} />}
 
-        <PlanNotice business={business} />
         {!loadingData && loadedProducts && <Tips business={business} products={products} orders={orders} />}
         <TrialOffer />
 
@@ -178,28 +176,6 @@ export default function DashboardHome() {
         </div>
       </main>
     </PanelLayout>
-  );
-}
-
-/** Avisa que el plan o la prueba está por vencer o ya venció. */
-function PlanNotice({ business }: { business: Business }) {
-  const left = business.planExpiresAt ? Math.ceil((business.planExpiresAt - Date.now()) / 86400000) : null;
-  const price = PLAN_FEATURES[TRIAL_PLAN].monthlyPrice;
-  let text = '';
-  if (trialEnded(business)) text = `Terminó tu prueba. Tu tienda sigue abierta y tu diseño está guardado: recupéralo por $${price} al mes.`;
-  else if (isTrial(business) && left !== null && left <= 3)
-    text = `Tu prueba termina en ${left} ${left === 1 ? 'día' : 'días'}. Conserva tu diseño y sube a ${PLAN_FEATURES[TRIAL_PLAN].maxProducts} productos por $${price} al mes.`;
-  else if (left !== null && left <= 0) text = 'Tu plan venció. Tu tienda sigue activa con el diseño gratis; renueva para recuperar el tuyo.';
-  else if (left !== null && left <= 5) text = `Tu ${isTrial(business) ? 'prueba' : 'plan'} vence en ${left} ${left === 1 ? 'día' : 'días'}.`;
-  if (!text) return null;
-  return (
-    <Link
-      to="/dashboard/plan"
-      className="flex items-center justify-between gap-4 bg-bizly-green/10 border border-bizly-green/40 rounded-xl p-4"
-    >
-      <span className="text-sm">{text}</span>
-      <span className="text-sm font-semibold text-bizly-green shrink-0">Ver planes</span>
-    </Link>
   );
 }
 

@@ -85,6 +85,13 @@ export default function Plans() {
   }
 
   // Regreso de Mercado Pago: trae el número de pago en la dirección.
+  const renew = params.get('renovar') as Business['plan'] | null;
+  useEffect(() => {
+    if (!businessId || !renew || !PAID_PLANS.includes(renew)) return;
+    setPlan(renew);
+    setTimeout(() => document.getElementById('pago')?.scrollIntoView({ behavior: 'smooth' }), 200);
+  }, [businessId, renew]);
+
   const paymentId = params.get('payment_id') || params.get('collection_id');
   const ready = !!business;
   useEffect(() => {

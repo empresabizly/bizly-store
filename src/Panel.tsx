@@ -16,6 +16,7 @@ import Orders from './pages/Orders';
 import Plans from './pages/Plans';
 import ProductForm from './pages/ProductForm';
 import Register from './pages/Register';
+import Sales from './pages/Sales';
 import SalesNotesSheet from './pages/SalesNotesSheet';
 import Settings from './pages/Settings';
 import Stats from './pages/Stats';
@@ -39,6 +40,7 @@ const PRIVATE: [string, ReactElement][] = [
   ['/dashboard/invitar', <Invite />],
   ['/dashboard/plan', <Plans />],
   ['/dashboard/configuracion', <Settings />],
+  ['/dashboard/ventas', <Sales />],
   ['/dashboard/admin', <Admin />],
 ];
 

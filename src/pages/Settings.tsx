@@ -4,6 +4,7 @@ import { waNumber } from '../utils/whatsapp';
 import { storeUrl, withoutProtocol } from '../config/site';
 import { doc, updateDoc, getDoc, writeBatch, increment, arrayUnion } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { useIsAdmin } from '../utils/admin';
 import { useAuth } from '../context/AuthContext';
 import { BUSINESS_CATEGORIES, AccessCode } from '../types';
 import LogoUploader from '../components/LogoUploader';
@@ -58,14 +59,7 @@ export default function Settings() {
   const [redeemInput, setRedeemInput] = useState('');
   const [redeemMsg, setRedeemMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [redeeming, setRedeeming] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  useEffect(() => {
-    if (!business) return;
-    getDoc(doc(db, 'admins', business.ownerId))
-      .then((s) => setIsAdmin(s.exists()))
-      .catch(() => setIsAdmin(false));
-  }, [business]);
+  const isAdmin = useIsAdmin(business?.ownerId);
 
   async function handleRedeem() {
     if (!business) return;
