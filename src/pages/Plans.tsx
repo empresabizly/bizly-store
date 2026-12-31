@@ -241,13 +241,13 @@ export default function Plans() {
                 role="radio"
                 aria-checked={months === 12}
                 onClick={() => setMonths(12)}
-                className={`col-span-3 p-4 rounded-lg border-2 text-left flex items-center justify-between gap-4 ${months === 12 ? 'border-bizly-green bg-bizly-green/10' : 'border-black/20'}`}
+                className={`col-span-3 p-4 rounded-lg border-2 text-left sm:flex items-center justify-between gap-4 ${months === 12 ? 'border-bizly-green bg-bizly-green/10' : 'border-black/20'}`}
               >
                 <span>
                   <span className="block font-heading font-semibold text-lg">1 año por ${planPrice(plan, 12).toLocaleString('es-MX')}</span>
                   <span className="block text-sm text-black/70">Sale en ${Math.round(planPrice(plan, 12) / 12)} al mes. Un solo pago, no se renueva solo.</span>
                 </span>
-                <strong className="shrink-0 bg-bizly-lime text-bizly-dark rounded-md px-3 py-1.5">Ahorras ${yearSaving(plan).toLocaleString('es-MX')}</strong>
+                <strong className="inline-block mt-3 sm:mt-0 shrink-0 bg-bizly-lime text-bizly-dark rounded-md px-3 py-1.5">Ahorras ${yearSaving(plan).toLocaleString('es-MX')}</strong>
               </button>
             </div>
             <p className="mt-5 text-sm text-black/60">
