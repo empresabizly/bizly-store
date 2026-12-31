@@ -9,7 +9,7 @@ const load = async (entry) => {
   await build({ entryPoints: [`src/${entry}.ts`], bundle: true, format: 'esm', platform: 'node', outfile: out, external: ['firebase/*', '../firebase/config'] });
   return import(`../${out}`);
 };
-const { funnel, planNumbers, sumDays } = await load('growth/funnel');
+const { funnel, planNumbers, salesNumbers, sumDays } = await load('growth/funnel');
 const { tipsFor } = await load('growth/advice');
 const { STEPS, today } = await load('growth/metrics');
 const { DEMOS } = await load('demos/data');
@@ -92,4 +92,12 @@ test('consejos: salen de lo que hay, nunca al revés', () => {
   assert.equal(ids([p()], [{ status: 'nuevo', createdAt: now - 2 * 86400000 }])[0], 'pedidos');
   assert.ok(!ids([p()], [{ status: 'nuevo', createdAt: now - 1000 }]).includes('pedidos'));
   assert.ok(ids(Array.from({ length: 10 }, () => p())).includes('lleno'));
+});
+
+test('ventas: separa el mes, y lo devuelto no se suma', () => {
+  const now = new Date(2026, 11, 31, 2).getTime();
+  const pay = (status, amount, month, day) => ({ businessId: 'a', status, amount, createdAt: new Date(2026, month, day).getTime() });
+  const list = [pay('aprobado', 49, 11, 30), pay('aprobado', 129, 11, 1), pay('aprobado', 299, 10, 30), pay('devuelto', 49, 11, 30), pay('sin_tienda', 49, 11, 30)];
+  assert.deepEqual(salesNumbers(list, now), { month: { count: 2, amount: 178 }, total: { count: 3, amount: 477 } });
+  assert.deepEqual(salesNumbers([], now), { month: { count: 0, amount: 0 }, total: { count: 0, amount: 0 } });
 });

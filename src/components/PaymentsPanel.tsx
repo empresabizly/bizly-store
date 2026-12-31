@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { PLAN_FEATURES } from '../config/plans';
-import { PaymentRow } from '../growth/funnel';
+import { PaymentRow, salesNumbers } from '../growth/funnel';
 import { PaymentSetup, paymentSetup } from '../utils/onlinePayment';
 
 const STATUS: Record<string, string> = { aprobado: 'Pagado', devuelto: 'Devuelto', sin_tienda: 'Sin tienda: devuélvelo' };
 
 /** Para el administrador: si el cobro está encendido, qué falta y los últimos pagos. */
 export default function PaymentsPanel({ payments }: { payments: PaymentRow[] }) {
+  const [shown, setShown] = useState(10);
+  const sales = salesNumbers(payments);
   const [setup, setSetup] = useState<PaymentSetup | null | undefined>(undefined);
   useEffect(() => {
     paymentSetup().then(setSetup);
@@ -50,8 +52,19 @@ export default function PaymentsPanel({ payments }: { payments: PaymentRow[] }) 
           </ul>
         )}
         {payments.length > 0 && (
+          <dl className="grid grid-cols-2 divide-x divide-black/10">
+            {([['Este mes', sales.month], ['En total', sales.total]] as const).map(([label, n]) => (
+              <div key={label} className="p-5">
+                <dt className="text-sm text-black/60">{label}</dt>
+                <dd className="mt-1 text-2xl font-bold tabular-nums">${n.amount.toLocaleString('es-MX')}</dd>
+                <dd className="text-[15px]">{n.count} {n.count === 1 ? 'compra' : 'compras'}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {payments.length > 0 && (
           <ul className="divide-y divide-black/10">
-            {payments.map((p, i) => (
+            {payments.slice(0, shown).map((p, i) => (
               <li key={i} className="px-5 py-4 flex items-start justify-between gap-4 text-[15px]">
                 <span className="min-w-0">
                   <span className="block font-medium truncate">{p.businessId}</span>
@@ -67,6 +80,10 @@ export default function PaymentsPanel({ payments }: { payments: PaymentRow[] }) 
             ))}
           </ul>
         )}
+        {payments.length > shown && (
+          <button onClick={() => setShown(shown + 25)} className="w-full min-h-[48px] font-semibold text-bizly-green">Ver más</button>
+        )}
+        {payments.length > 0 && <p className="p-5 text-sm text-black/60">Es lo que pagaron tus clientes, antes de la comisión de Mercado Pago. Lo devuelto no se suma.</p>}
         {setup?.activo && payments.length === 0 && <p className="p-5 text-sm text-black/60">Aquí van a aparecer los pagos que recibas.</p>}
       </div>
     </section>

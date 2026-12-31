@@ -43,6 +43,15 @@ export function funnel(total: Partial<Record<Step, number>>) {
   return { rows, worst };
 }
 
+/** Cuántos planes se han vendido y cuánto suman, en este mes y en total. Lo devuelto no cuenta. */
+export function salesNumbers(payments: PaymentRow[], now = Date.now()) {
+  const d = new Date(now);
+  const start = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  const good = payments.filter((p) => p.status === 'aprobado');
+  const sum = (list: PaymentRow[]) => ({ count: list.length, amount: list.reduce((t, p) => t + (p.amount || 0), 0) });
+  return { month: sum(good.filter((p) => (p.createdAt || 0) >= start)), total: sum(good) };
+}
+
 export function planNumbers(shops: Business[], payments: PaymentRow[]) {
   const paidNow = (p: Business['plan']) => shops.filter((b) => getEffectivePlan(b) === p && !isTrial(b)).length;
   const good = payments.filter((p) => p.status === 'aprobado' && p.businessId);

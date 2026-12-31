@@ -66,7 +66,7 @@ export default function Admin() {
             getDocs(collection(db, 'paymentRequests')),
             getDoc(doc(db, 'config', 'pagos')),
             getDocs(query(collection(db, 'businesses'), where('domainRequest', '>', ''))),
-            getDocs(query(collection(db, 'payments'), orderBy('createdAt', 'desc'), limit(10))),
+            getDocs(query(collection(db, 'payments'), orderBy('createdAt', 'desc'), limit(500))),
           ]);
           setRequests(reqSnap.docs.map((d) => d.data() as PaymentRequest).sort((a, b) => a.createdAt - b.createdAt));
           setDomains(domainSnap.docs.map((d) => d.data() as Business));
