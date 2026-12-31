@@ -48,7 +48,7 @@ export default function Register() {
         <div className="w-full max-w-md mx-auto my-auto py-8">
           <h1 className="font-heading font-bold text-3xl lg:text-4xl tracking-tight leading-tight">Crea tu cuenta y arma tu tienda</h1>
           <p className="mt-3 text-black/70">
-            {start.demo ? `Vas a empezar con el diseño de ${demo.store}. ` : ''}Gratis, sin tarjeta. Después de esto siguen 6 pasos cortos.
+            {start.demo ? `Vas a empezar con ${demo.studio ? 'una plantilla parecida a la' : 'la plantilla'} de ${demo.store}. ` : ''}Gratis, sin tarjeta. Después de esto siguen 6 pasos cortos.
           </p>
           <form onSubmit={handleSubmit} className="mt-7 space-y-5">
             <label className="block font-medium">
