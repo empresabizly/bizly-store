@@ -32,7 +32,12 @@ export default function App() {
   );
 }
 
+/** Direcciones con cuenta. Se separan aquí y no con <Route>: el panel tiene sus propias rutas completas. */
+const ACCOUNT = /^\/(registro|login|onboarding|dashboard)(\/|$)/;
+
 function Platform() {
+  const { pathname } = useLocation();
+  if (ACCOUNT.test(pathname)) return <Panel />;
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
@@ -43,10 +48,6 @@ function Platform() {
       <Route path="/terminos" element={<Terms />} />
       <Route path="/devoluciones" element={<Refunds />} />
       <Route path="/ejemplos/*" element={<StoreRoute prefix="/ejemplos" />} />
-      <Route path="/registro" element={<Panel />} />
-      <Route path="/login" element={<Panel />} />
-      <Route path="/onboarding" element={<Panel />} />
-      <Route path="/dashboard/*" element={<Panel />} />
       <Route path="/tienda/*" element={<StoreRoute prefix="/tienda" />} />
       {/* Enlace corto: va al final; las direcciones de la plataforma tienen prioridad. */}
       <Route path="/:slug/*" element={<StoreRoute prefix="" />} />

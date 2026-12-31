@@ -81,3 +81,24 @@ No inventar reseñas, estrellas, "envío gratis" ni nada que no se pueda garanti
 
 ## Después del lanzamiento
 Cargo recurrente, conexión automática de dominios, precio o inventario distinto por talla, login con Google, exportar pedidos.
+
+## Crecimiento (diciembre 2026)
+- **Carga por partes** (`src/App.tsx`): portada y guías van en el archivo principal; la tienda (`pages/Store`) y todo lo que pide
+  cuenta (`src/Panel.tsx`) se bajan aparte. `Panel` se elige por dirección, no con `<Route>`: sus rutas son completas.
+- **Páginas para Google**: `src/marketing/pages.ts` (contenido) y `scripts/prerender.mjs` (las escribe al compilar, con
+  `sitemap.xml`). La portada queda en `dist/inicio.html` y la entrega `functions/[[path]].js`; `index.html` es la base de tiendas y panel.
+- **Tiendas de ejemplo**: `src/demos/data.ts`, en `/ejemplos/<giro>`. No leen ni escriben en Firebase. Fotos propias en `public/demos`.
+- **Crear tienda**: `src/pages/Onboarding.tsx`, 6 pasos con borrador guardado en el teléfono. La tienda nace al terminar el 4.
+- **Consejos del panel**: `src/growth/advice.ts`. Solo reglas sobre datos reales de la tienda.
+- **Invitaciones**: `src/growth/referrals.ts` y `/dashboard/invitar`. Código = enlace de la tienda (`/registro?invita=mi-tienda`).
+  Sin recompensa hasta que se decida cuál y con qué condición.
+- **Embudo**: `src/growth/metrics.ts` suma en `metrics/<día>`; se ve en el panel de administrador, sección Crecimiento.
+- **Topes en el servidor**: `productCount` y `lastProductId` del negocio cambian junto con cada alta o baja, y `firestore.rules`
+  rechaza lo que pase del plan. Si cambias un tope, cámbialo en `plans.ts` y en las reglas (`pruebas/crecimiento.test.mjs` avisa).
+- **Al publicar esta versión hay que pegar las reglas nuevas**: primero la app y luego las reglas. Sin ellas no se activan la
+  prueba de 7 días, las invitaciones ni el embudo; lo demás sigue igual.
+
+## Decisiones comerciales pendientes
+- Si Studio será un plan aparte (hoy viene en Negocio, $299) y si Emprendedor ($129) se queda.
+- Recompensa por invitar: cuál, cuánto dura y qué condición la activa.
+- Entrar con Google: hay que encenderlo en Firebase.
