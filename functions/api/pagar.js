@@ -1,5 +1,6 @@
 // Cobro de planes. GET dice si está encendido; POST crea la página de pago.
 import { getUser, json, readDoc } from '../_firebase.js';
+import { PLAN_FEATURES, planChange } from '../../src/config/plans';
 import { createCheckout, paymentsOn, paymentsSetup } from '../_pagos.js';
 
 export const onRequestGet = ({ env }) => json(paymentsSetup(env));
@@ -15,6 +16,9 @@ export async function onRequestPost({ request, env }) {
     if (!business || business.data.ownerId !== user.uid) return json({ error: 'Esa tienda no es tuya.' }, 403);
     if (business.data.plan !== 'gratis' && !business.data.planExpiresAt) {
       return json({ error: 'Tu plan ya está activo y no vence. No necesitas pagar.' }, 409);
+    }
+    if (PLAN_FEATURES[body.plan] && planChange(business.data, body.plan).kind === 'baja') {
+      return json({ error: `Tu plan ${PLAN_FEATURES[business.data.plan].label} sigue pagado. Podrás bajar de plan cuando termine, para que no pierdas esos días.` }, 409);
     }
     const url = await createCheckout(env, {
       business: { id: body.businessId },

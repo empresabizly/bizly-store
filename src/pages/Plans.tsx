@@ -7,7 +7,7 @@ import PanelLayout from '../components/PanelLayout';
 import TrialOffer from '../components/TrialOffer';
 import CustomDesignCard from '../components/CustomDesignCard';
 import { Business } from '../types';
-import { PAID_PLANS, PLAN_FEATURES, getEffectivePlan, isTrial, planPrice, yearSaving } from '../config/plans';
+import { PAID_PLANS, PLAN_FEATURES, getEffectivePlan, isTrial, planChange, planPrice, yearSaving } from '../config/plans';
 import { track } from '../growth/metrics';
 import PlanList from '../components/PlanList';
 import { LegalLink, LegalSheet } from './Legal';
@@ -121,6 +121,7 @@ export default function Plans() {
   }
 
   const current = getEffectivePlan(business);
+  const change = plan && planChange(business, plan);
   const amount = plan ? planPrice(plan, months) : 0;
   async function payOnline() {
     if (!business || !plan) return;
@@ -254,13 +255,21 @@ export default function Plans() {
               Total: <strong className="text-2xl text-bizly-ink">${amount.toLocaleString('es-MX')} MXN</strong>
             </p>
 
-            {current !== 'gratis' && current !== plan && (
-              <p className="text-sm text-black/70 mt-3">
-                El cambio es inmediato. Los días que te quedan del plan {PLAN_FEATURES[current].label} no se suman al nuevo.
+            {change?.kind === 'sube' && change.creditDays > 0 && (
+              <p className="text-[15px] bg-bizly-green/10 rounded-lg p-4 mt-4">
+                No pierdes lo que ya pagaste: lo que te queda del plan {PLAN_FEATURES[current].label} se convierte en{' '}
+                <strong>{change.creditDays} {change.creditDays === 1 ? 'día' : 'días'} más</strong> de {PLAN_FEATURES[plan].label}.
+              </p>
+            )}
+            {change?.kind === 'baja' && (
+              <p className="text-[15px] bg-amber-50 text-amber-900 rounded-lg p-4 mt-4">
+                Tu plan {PLAN_FEATURES[current].label} sigue pagado
+                {business.planExpiresAt ? ` hasta el ${new Date(business.planExpiresAt).toLocaleDateString('es-MX')}` : ''}. Podrás cambiar a {PLAN_FEATURES[plan].label} cuando
+                termine, para que no pierdas esos días.
               </p>
             )}
 
-            {online && pending && !sending && !result ? (
+            {change?.kind === 'baja' ? null : online && pending && !sending && !result ? (
               <p className="text-sm bg-amber-50 text-amber-900 rounded-lg p-4 mt-4">
                 Estamos esperando la respuesta de tu pago anterior. Si no lo terminaste, toca{' '}
                 <button onClick={notPaid} className="font-semibold underline">Todavía no pago</button> y sigue.

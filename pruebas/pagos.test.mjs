@@ -143,6 +143,24 @@ test('pago anual: cobra 10 meses, da 365 días y la devolución los quita', asyn
   near(db['businesses/luna'].planExpiresAt, Date.now());
 });
 
+test('quien pagó el año no pierde sus días al subir de plan, ni puede bajar por error', async () => {
+  // 300 días de Básico ($49) valen 114 de Emprendedor ($129).
+  Object.assign(db['businesses/luna'], { plan: 'basico', planExpiresAt: Date.now() + 300 * DAY });
+  payments[1] = { ...payments[1], external_reference: 'bizly|luna|emprendedor|1|129', transaction_amount: 129 };
+  assert.equal((await post(aviso, { type: 'payment', data: { id: '1' } })).status, 'activado');
+  assert.equal(db['businesses/luna'].plan, 'emprendedor');
+  near(db['businesses/luna'].planExpiresAt, Date.now() + (30 + 114) * DAY);
+
+  Object.assign(db['businesses/luna'], { plan: 'negocio', planExpiresAt: Date.now() + 300 * DAY });
+  assert.equal((await post(pagar, { businessId: 'luna', plan: 'basico', months: 1 })).code, 409);
+
+  // Renovar el año dos veces: 730 días.
+  Object.assign(db['businesses/luna'], { plan: 'negocio', planExpiresAt: Date.now() + 365 * DAY });
+  payments[1] = { ...payments[1], id: 77, external_reference: 'bizly|luna|negocio|12|2990', transaction_amount: 2990 };
+  assert.equal((await post(aviso, { type: 'payment', data: { id: '1' } })).status, 'activado');
+  near(db['businesses/luna'].planExpiresAt, Date.now() + 730 * DAY);
+});
+
 test('renovar suma los días que quedaban', async () => {
   Object.assign(db['businesses/luna'], { plan: 'negocio', planExpiresAt: Date.now() + 10 * DAY });
   await post(aviso, { type: 'payment', data: { id: '1' } });

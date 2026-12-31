@@ -179,7 +179,8 @@ export function Terms() {
       <Block title="Planes y pagos">
         <p>
           Hay un plan gratis y planes de pago con los precios que se muestran en el sitio. Puedes pagar uno, tres o seis meses, o un año
-          completo, que cuesta lo mismo que {YEAR_COSTS_MONTHS} meses. Cada mes pagado son 30 días y el año, 365. Se pagan en
+          completo, que cuesta lo mismo que {YEAR_COSTS_MONTHS} meses. Cada mes pagado son 30 días y el año, 365. Si subes de plan, lo
+          que te queda del anterior se convierte en días del nuevo según su precio; para bajar, espera a que termine el que pagaste. Se pagan en
           línea con Mercado Pago y el plan se activa solo al acreditarse el pago. Los planes no se renuevan solos: al vencer, tu tienda pasa al plan Gratis
           y conservas tus productos y tu diseño guardado.
         </p>

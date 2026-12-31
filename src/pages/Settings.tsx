@@ -11,7 +11,7 @@ import LogoUploader from '../components/LogoUploader';
 import CoverUploader from '../components/CoverUploader';
 import LockedFeature from '../components/LockedFeature';
 import PanelLayout from '../components/PanelLayout';
-import { getPlanFeatures, getEffectivePlan, PLAN_FEATURES, PLAN_ORDER } from '../config/plans';
+import { getPlanFeatures, getEffectivePlan, PLAN_FEATURES, PLAN_ORDER, codeWouldHurt } from '../config/plans';
 
 type SubTab = 'identidad' | 'diseno' | 'informacion' | 'plan';
 
@@ -80,6 +80,11 @@ export default function Settings() {
           setRedeemMsg({ ok: false, text: 'Este código ya alcanzó su límite de usos.' });
         } else if ((business.redeemedCodes || []).includes(code)) {
           setRedeemMsg({ ok: false, text: 'Ya canjeaste este código antes.' });
+        } else if (codeWouldHurt(business, data.plan, data.durationDays)) {
+          setRedeemMsg({
+            ok: false,
+            text: `Tu plan ${PLAN_FEATURES[business.plan].label} sigue vigente y con este código perderías tiempo. Guárdalo y canjéalo cuando termine.`,
+          });
         } else {
           const expiresAt = Date.now() + data.durationDays * 24 * 60 * 60 * 1000;
           const batch = writeBatch(db);

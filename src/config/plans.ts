@@ -172,3 +172,33 @@ export function planIncludes(plan: Business['plan']): PlanIncludes {
     from: before[0] && PLAN_FEATURES[before[0]].label,
   };
 }
+
+type PlanState = Pick<Business, 'plan'> & Partial<Pick<Business, 'planExpiresAt' | 'trialEndsAt'>>;
+
+/** Fecha hasta la que tiene un plan que no es la prueba, o 0. Infinity si no vence. */
+export function paidUntil(b: PlanState, now = Date.now()): number {
+  if (b.plan === 'gratis') return 0;
+  if (!b.planExpiresAt) return Infinity;
+  return b.planExpiresAt > now && b.trialEndsAt !== b.planExpiresAt ? b.planExpiresAt : 0;
+}
+
+/**
+ * Qué pasa con su tiempo vigente si paga otro plan. Nunca se le quita lo que ya pagó:
+ * si renueva, se suma; si sube, lo que le queda se convierte en días del plan nuevo
+ * según el precio; si quiere bajar, espera a que termine el que tiene.
+ */
+export function planChange(b: PlanState, plan: Business['plan'], now = Date.now()): { kind: 'nuevo' | 'renueva' | 'sube' | 'baja'; creditDays: number } {
+  const until = paidUntil(b, now);
+  // La prueba del mismo plan también se suma al pagar, como siempre.
+  if (b.plan === plan && (b.planExpiresAt || 0) > now) return { kind: 'renueva', creditDays: 0 };
+  if (!until) return { kind: 'nuevo', creditDays: 0 };
+  if (PLAN_ORDER.indexOf(plan) < PLAN_ORDER.indexOf(b.plan)) return { kind: 'baja', creditDays: 0 };
+  const days = until === Infinity ? 0 : (until - now) / 86400000;
+  return { kind: 'sube', creditDays: Math.ceil((days * PLAN_FEATURES[b.plan].monthlyPrice) / PLAN_FEATURES[plan].monthlyPrice) };
+}
+
+/** ¿Canjear este código le quitaría tiempo o plan a alguien que ya tiene uno vigente? */
+export function codeWouldHurt(b: PlanState, plan: Business['plan'], days: number, now = Date.now()): boolean {
+  const until = paidUntil(b, now);
+  return !!until && (until > now + days * 86400000 || PLAN_ORDER.indexOf(plan) < PLAN_ORDER.indexOf(b.plan));
+}

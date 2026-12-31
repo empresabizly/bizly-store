@@ -6,7 +6,7 @@
 //
 // Variables (Cloudflare Pages -> Settings -> Variables and Secrets):
 //   MP_ACCESS_TOKEN, FIREBASE_SERVICE_ACCOUNT
-import { PAID_PLANS, PLAN_FEATURES, paidDays, planPrice } from '../src/config/plans';
+import { PAID_PLANS, PLAN_FEATURES, paidDays, planChange, planPrice } from '../src/config/plans';
 import { commit, create, readDoc, remove, serverToken, serviceAccount, update } from './_firebase.js';
 
 const MP = 'https://api.mercadopago.com';
@@ -75,10 +75,11 @@ function parseReference(reference) {
   return { businessId, plan, months: Number(months), amount: Number(amount) };
 }
 
-/** Nueva fecha de vencimiento: si ya tenía ese plan vigente, los días se suman. */
+/** Nueva fecha de vencimiento. Lo que ya tenía pagado no se pierde (ver planChange). */
 export function extend(business, plan, months, now = Date.now()) {
-  const current = business.planExpiresAt || 0;
-  return (business.plan === plan && current > now ? current : now) + paidDays(months) * DAY;
+  const { kind, creditDays } = planChange(business, plan, now);
+  const start = kind === 'renueva' ? business.planExpiresAt : now;
+  return start + (paidDays(months) + creditDays) * DAY;
 }
 
 /**

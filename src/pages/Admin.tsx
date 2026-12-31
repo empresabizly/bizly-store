@@ -5,7 +5,7 @@ import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import PanelLayout from '../components/PanelLayout';
 import { AccessCode, Business, PaymentConfig, PaymentRequest } from '../types';
-import { PAID_PLANS, PLAN_FEATURES, getEffectivePlan } from '../config/plans';
+import { PAID_PLANS, PLAN_FEATURES, codeWouldHurt, getEffectivePlan } from '../config/plans';
 
 const GRANTABLE_PLANS = PAID_PLANS;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -210,6 +210,11 @@ export default function Admin() {
         return;
       }
       const target = snap.docs[0];
+      const now = target.data() as Business;
+      if (codeWouldHurt(now, manualPlan, Number(manualDays)) && !(now.plan === manualPlan && now.planExpiresAt)) {
+        const until = now.planExpiresAt ? `hasta el ${new Date(now.planExpiresAt).toLocaleDateString('es-MX')}` : 'sin vencimiento';
+        if (!confirm(`Cuidado: ${now.name} ya tiene el plan ${PLAN_FEATURES[now.plan].label} ${until}. Si sigues, lo pierde. ¿Seguro?`)) return;
+      }
       const expiresAt = await grantPlan(target.data() as Business, manualPlan, Number(manualDays));
       setManualMsg({
         ok: true,
