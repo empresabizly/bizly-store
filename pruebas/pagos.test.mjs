@@ -16,7 +16,7 @@ const env = {
   FIREBASE_SERVICE_ACCOUNT: JSON.stringify({ client_email: 'a@b', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) }),
 };
 const DAY = 86400000;
-let db, payments, sent, race;
+let db, payments, sent, race, tags;
 const val = (v) => ('integerValue' in v ? Number(v.integerValue) : v.stringValue ?? v.doubleValue ?? v.booleanValue);
 const enc = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v }]));
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -38,6 +38,7 @@ globalThis.fetch = async (url, init = {}) => {
       sent = JSON.parse(init.body);
       return reply({ init_point: 'https://mp/pagar' });
     }
+    if (u.pathname === '/users/me') return reply({ tags });
     const p = payments[u.pathname.split('/').pop()];
     return p ? reply(p) : reply({}, 404);
   }
@@ -71,6 +72,7 @@ globalThis.fetch = async (url, init = {}) => {
 
 beforeEach(() => {
   race = null;
+  tags = ['normal'];
   sent = null;
   db = {
     'businesses/luna': { ownerId: 'ana', plan: 'gratis', t: '1' },
@@ -116,6 +118,15 @@ test('pago aprobado: activa el plan una sola vez, aunque avisen varias', async (
   await post(aviso, {}, { path: '?data.id=1&type=payment' });
   assert.equal((await post(confirmar, { paymentId: '1' })).status, 'activado');
   assert.equal(db['businesses/luna'].planExpiresAt, until);
+});
+
+test('con cuentas o dinero de prueba no se cobra ni se activa', async () => {
+  tags = ['normal', 'test_user'];
+  assert.equal((await post(pagar, { businessId: 'luna', plan: 'basico', months: 1 })).code, 502);
+  assert.equal(sent, null);
+  payments[1] = { ...payments[1], live_mode: false };
+  assert.equal((await post(aviso, { type: 'payment', data: { id: '1' } })).status, 'rechazado');
+  assert.notEqual(db['businesses/luna'].plan, 'negocio');
 });
 
 test('renovar suma los días que quedaban', async () => {

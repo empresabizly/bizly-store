@@ -43,6 +43,9 @@ async function mp(env, path, body) {
 /** Crea la página de pago. El precio sale de plans.ts, nunca del navegador. */
 export async function createCheckout(env, { business, email, plan, months, origin }) {
   if (!PAID_PLANS.includes(plan) || !MONTHS.includes(months)) throw new RangeError('Plan o meses inválidos.');
+  // Las claves de prueba nuevas también empiezan con APP_USR: se reconocen por la cuenta.
+  const seller = await mp(env, '/users/me').catch(() => null);
+  if (seller?.tags?.includes('test_user')) throw new Error('MP_ACCESS_TOKEN es de una cuenta de prueba.');
   const amount = PLAN_FEATURES[plan].monthlyPrice * months;
   const back = `${origin}/dashboard/plan`;
   const preference = await mp(env, '/checkout/preferences', {
@@ -92,6 +95,7 @@ export async function settlePayment(env, paymentId) {
   const out = (status) => ({ status, businessId, plan, months });
 
   if (['pending', 'in_process', 'authorized', 'in_mediation'].includes(payment.status)) return out('pendiente');
+  if (payment.live_mode === false) return out('rechazado'); // dinero de mentira
   const refunded = ['refunded', 'charged_back'].includes(payment.status);
   if (payment.status !== 'approved' && !refunded) return out('rechazado');
   if (!refunded && (payment.currency_id !== 'MXN' || payment.transaction_amount < amount)) return out('rechazado');
