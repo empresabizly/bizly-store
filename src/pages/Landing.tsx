@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { PRESETS } from '../config/recipes';
 import { PresetThumb } from '../studio/Thumbs';
 import { PLAN_FEATURES, PLAN_ORDER, TRIAL_DAYS } from '../config/plans';
+import PlanList from '../components/PlanList';
 
 export default function Landing() {
   return (
@@ -91,11 +92,8 @@ export default function Landing() {
                     <span className="text-3xl font-bold">${p.monthlyPrice}</span>
                     <span className="text-sm text-black/50">{p.monthlyPrice ? ' MXN al mes' : ' MXN'}</span>
                   </p>
-                  <ul className="mt-4 space-y-2 text-sm text-black/60">
-                    {p.bullets.map((i) => (
-                      <li key={i}>{i}</li>
-                    ))}
-                  </ul>
+                  <p className="mt-1 mb-5 text-sm text-black/60">{p.tagline}</p>
+                  <PlanList plan={key} />
                 </div>
               );
             })}

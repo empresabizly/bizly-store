@@ -16,7 +16,7 @@ export interface PlanFeatures {
   price: string;
   monthlyPrice: number;
   tagline: string;
-  bullets: string[]; // lo que se le promete al cliente: solo cosas que ya funcionan
+  adds: string[]; // lo que este plan suma al anterior (los topes y lo heredado los pone planIncludes)
   maxProducts: number;
   maxPhotos: number; // fotos por producto, contando la principal
   removeBranding: boolean; // quita "Creado con Bizly Store" de la tienda pública
@@ -32,7 +32,7 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     price: '$0 MXN',
     monthlyPrice: 0,
     tagline: 'Para empezar a vender hoy',
-    bullets: ['Hasta 10 productos', '2 fotos por producto', 'Enlace propio y código QR', 'Tienda con carrito y pedidos por WhatsApp', 'Color de tu marca y 4 plantillas según tu giro', 'Cupones de descuento'],
+    adds: ['Enlace propio y código QR', 'Tienda con carrito y pedidos por WhatsApp', 'Color de tu marca y 4 plantillas según tu giro', 'Cupones de descuento'],
     maxProducts: 10,
     maxPhotos: 2,
     removeBranding: false,
@@ -46,7 +46,7 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     price: '$49 MXN/mes',
     monthlyPrice: 49,
     tagline: 'Dale tu toque',
-    bullets: ['Hasta 60 productos', '5 fotos por producto', 'Foto de portada', 'Barra de avisos', 'Forma de botones y de fotos'],
+    adds: ['Foto de portada', 'Barra de avisos', 'Forma de botones y de fotos'],
     maxProducts: 60,
     maxPhotos: 5,
     removeBranding: false,
@@ -60,9 +60,7 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     price: '$129 MXN/mes',
     monthlyPrice: 129,
     tagline: 'Tu tienda con diseño de marca',
-    bullets: [
-      'Hasta 200 productos',
-      '6 fotos por producto',
+    adds: [
       '8 estilos completos listos para usar',
       'Tipografías, fondos y encabezados',
       'Banner de promoción',
@@ -82,10 +80,7 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     price: '$299 MXN/mes',
     monthlyPrice: 299,
     tagline: 'Diseña una tienda que solo sea tuya',
-    bullets: [
-      'Todo lo del plan Emprendedor',
-      'Hasta 500 productos',
-      '8 fotos por producto',
+    adds: [
       'BIZLY STUDIO: editor visual de tu tienda',
       '8 diseños premium con estructura distinta',
       'Agrega, mueve y cambia cada sección',
@@ -123,3 +118,22 @@ export function canStartTrial(business: Business): boolean {
 
 export const PLAN_ORDER: Business['plan'][] = ['gratis', 'basico', 'emprendedor', 'negocio'];
 export const PAID_PLANS: Business['plan'][] = ['basico', 'emprendedor', 'negocio'];
+
+export interface PlanIncludes {
+  limits: string[];
+  adds: string[];
+  inherits: string[]; // todo lo de los planes anteriores, del más cercano al más básico
+  from?: string; // nombre del plan anterior
+}
+
+/** Lista completa de un plan. Cada plan incluye todo lo de los anteriores. */
+export function planIncludes(plan: Business['plan']): PlanIncludes {
+  const f = PLAN_FEATURES[plan];
+  const before = PLAN_ORDER.slice(0, PLAN_ORDER.indexOf(plan)).reverse();
+  return {
+    limits: [`Hasta ${f.maxProducts} productos`, `${f.maxPhotos} fotos por producto`],
+    adds: f.adds,
+    inherits: before.flatMap((p) => PLAN_FEATURES[p].adds),
+    from: before[0] && PLAN_FEATURES[before[0]].label,
+  };
+}

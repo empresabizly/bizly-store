@@ -8,6 +8,7 @@ import TrialButton from '../components/TrialButton';
 import CustomDesignCard from '../components/CustomDesignCard';
 import { Business, PaymentRequest } from '../types';
 import { PAID_PLANS, PLAN_FEATURES, canStartTrial, getEffectivePlan } from '../config/plans';
+import PlanList from '../components/PlanList';
 import { usePaymentConfig } from '../utils/paymentConfig';
 import { PaymentStatus, checkPayment, onlinePaymentReady, startPayment } from '../utils/onlinePayment';
 import { openWhatsApp } from '../utils/whatsapp';
@@ -210,14 +211,9 @@ export default function Plans() {
                   <span className="text-3xl font-bold">${f.monthlyPrice}</span>
                   <span className="text-sm text-black/50"> MXN al mes</span>
                 </p>
-                <ul className="mt-4 mb-6 space-y-2 text-sm text-black/70 flex-1">
-                  {f.bullets.map((b) => (
-                    <li key={b} className="flex gap-2">
-                      <span className="text-bizly-green font-bold">✓</span>
-                      {b}
-                    </li>
-                  ))}
-                </ul>
+                <div className="mt-4 mb-6 flex-1">
+                  <PlanList plan={p} />
+                </div>
                 <button
                   onClick={() => {
                     setPlan(p);
