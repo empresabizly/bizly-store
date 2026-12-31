@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import PanelLayout from '../components/PanelLayout';
 import TrialOffer from '../components/TrialOffer';
@@ -9,6 +11,7 @@ import { PAID_PLANS, PLAN_FEATURES, getEffectivePlan, isTrial } from '../config/
 import { track } from '../growth/metrics';
 import PlanList from '../components/PlanList';
 import { LegalLink, LegalSheet } from './Legal';
+import { PendingPayment, clearPending, isPaid, readPending, savePending } from '../utils/pendingPayment';
 import { PaymentStatus, checkPayment, onlinePaymentReady, startPayment } from '../utils/onlinePayment';
 
 const RESULTS: Record<Exclude<PaymentStatus, 'ajeno'> | 'revisando' | 'error', { title: string; text: string }> = {
@@ -39,6 +42,47 @@ export default function Plans() {
     onlinePaymentReady().then(setOnline);
   }, []);
 
+  const [pending, setPending] = useState<PendingPayment | null>(null);
+  const businessId = business?.id;
+  useEffect(() => {
+    if (businessId) setPending(readPending(businessId));
+  }, [businessId]);
+
+  // Mientras falte respuesta de un pago se escucha la tienda: en cuanto se activa el plan, la pantalla cambia sola.
+  useEffect(() => {
+    if (!pending) return;
+    return onSnapshot(
+      doc(db, 'businesses', pending.businessId),
+      (snap) => {
+        const now = snap.data() as Business | undefined;
+        if (!now || !isPaid(pending, now)) return;
+        clearPending();
+        setPending(null);
+        setResult('activado');
+        refreshBusiness();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+      () => {}
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending]);
+
+  // Al volver a esta pestaña, el botón de pagar no debe seguir diciendo "Abriendo...".
+  useEffect(() => {
+    const back = () => document.visibilityState === 'visible' && setSending(false);
+    window.addEventListener('pageshow', back);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      window.removeEventListener('pageshow', back);
+      document.removeEventListener('visibilitychange', back);
+    };
+  }, []);
+
+  function notPaid() {
+    clearPending();
+    setPending(null);
+  }
+
   // Regreso de Mercado Pago: trae el número de pago en la dirección.
   const paymentId = params.get('payment_id') || params.get('collection_id');
   const ready = !!business;
@@ -52,6 +96,7 @@ export default function Plans() {
     checkPayment(paymentId)
       .then(async (status) => {
         if (status === 'activado') await refreshBusiness();
+        if (status !== 'pendiente') notPaid();
         setResult(status);
         setParams({}, { replace: true }); // recargar no lo revisa otra vez
       })
@@ -74,7 +119,9 @@ export default function Plans() {
     setSending(true);
     setError('');
     try {
-      window.location.href = await startPayment(business.id, plan, months);
+      const url = await startPayment(business.id, plan, months);
+      setPending(savePending(business));
+      window.location.href = url;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo abrir el pago.');
       setSending(false);
@@ -111,6 +158,18 @@ export default function Plans() {
                 Revisar otra vez
               </button>
             )}
+          </div>
+        )}
+
+        {pending && !result && !sending && (
+          <div role="status" className="rounded-xl p-5 bg-amber-50 text-amber-900">
+            <p className="font-semibold">¿Ya pagaste? No pagues otra vez</p>
+            <p className="text-sm mt-1">
+              En cuanto Mercado Pago lo confirme, esta pantalla cambia sola y tu plan queda activo. Suele tardar menos de un minuto.
+            </p>
+            <button onClick={notPaid} className="mt-3 min-h-[44px] text-sm font-semibold underline underline-offset-4">
+              Todavía no pago
+            </button>
           </div>
         )}
 
@@ -177,7 +236,12 @@ export default function Plans() {
               </p>
             )}
 
-            {online && (
+            {online && pending && !sending && !result ? (
+              <p className="text-sm bg-amber-50 text-amber-900 rounded-lg p-4 mt-4">
+                Estamos esperando la respuesta de tu pago anterior. Si no lo terminaste, toca{' '}
+                <button onClick={notPaid} className="font-semibold underline">Todavía no pago</button> y sigue.
+              </p>
+            ) : online && (
               <div className="mt-5">
                 <button
                   onClick={payOnline}
