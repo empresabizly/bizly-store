@@ -270,10 +270,16 @@ service cloud.firestore {
         return keys.size() == 1 && keys.hasOnly(['visita', 'ver_ejemplo', 'clic_crear', 'registro', 'tienda', 'primer_producto',
           'activada', 'compartio', 'ver_planes', 'elegir_plan', 'prueba']);
       }
+      // Cambia un solo contador, y ese sube exactamente uno.
       function addsOne(before, after) {
-        let changed = after.diff(before).affectedKeys();
-        return isStep(changed) && changed.toList()[0] in after &&
-          after[changed.toList()[0]] == before.get(changed.toList()[0], 0) + 1;
+        return isStep(after.diff(before).affectedKeys()) &&
+          up(before, after, 'visita') && up(before, after, 'ver_ejemplo') && up(before, after, 'clic_crear') &&
+          up(before, after, 'registro') && up(before, after, 'tienda') && up(before, after, 'primer_producto') &&
+          up(before, after, 'activada') && up(before, after, 'compartio') && up(before, after, 'ver_planes') &&
+          up(before, after, 'elegir_plan') && up(before, after, 'prueba');
+      }
+      function up(before, after, step) {
+        return after.get(step, 0) == before.get(step, 0) || after.get(step, 0) == before.get(step, 0) + 1;
       }
       allow create: if isToday() && addsOne({}, request.resource.data);
       allow update: if isToday() && addsOne(resource.data, request.resource.data);

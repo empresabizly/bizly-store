@@ -1,7 +1,7 @@
 /** Solo se usa al compilar (scripts/prerender.mjs). */
 import { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { StaticRouter } from 'react-router-dom/server';
+import { StaticRouter } from 'react-router-dom/server.js';
 import { headFor, homeHead } from './marketing/seo';
 import { PAGES } from './marketing/pages';
 import Guide from './pages/Guide';

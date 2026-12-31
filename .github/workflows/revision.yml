@@ -15,7 +15,7 @@ jobs:
         run: |
           if ! npm run build > /tmp/compila.txt 2>&1; then
             cat /tmp/compila.txt
-            echo "::error::$(grep -iE "error" -A3 /tmp/compila.txt | tr '\\n' ' ' | cut -c1-3000)"
+            echo "::error::$(grep -iE "error" -A3 /tmp/compila.txt | tr '\n' ' ' | cut -c1-3000)"
             exit 1
           fi
           tail -n 25 /tmp/compila.txt
