@@ -58,6 +58,7 @@ export default function Plans() {
         if (!now || !isPaid(pending, now)) return;
         clearPending();
         setPending(null);
+        setPlan(null);
         setResult('activado');
         refreshBusiness();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -165,7 +166,7 @@ export default function Plans() {
           <div role="status" className="rounded-xl p-5 bg-amber-50 text-amber-900">
             <p className="font-semibold">¿Ya pagaste? No pagues otra vez</p>
             <p className="text-sm mt-1">
-              En cuanto Mercado Pago lo confirme, esta pantalla cambia sola y tu plan queda activo. Suele tardar menos de un minuto.
+              En cuanto Mercado Pago lo confirme, esta pantalla cambia sola y tu plan queda activo.
             </p>
             <button onClick={notPaid} className="mt-3 min-h-[44px] text-sm font-semibold underline underline-offset-4">
               Todavía no pago
@@ -173,7 +174,8 @@ export default function Plans() {
           </div>
         )}
 
-        <TrialOffer />
+        {/* Activar la prueba cambiaría el plan y parecería que el pago ya entró. */}
+        {!pending && <TrialOffer />}
 
         <div className="grid md:grid-cols-3 gap-4">
           {PAID_PLANS.map((p) => {
