@@ -1,8 +1,8 @@
 // Cobro de planes. GET dice si está encendido; POST crea la página de pago.
 import { getUser, json, readDoc } from '../_firebase.js';
-import { createCheckout, paymentsOn } from '../_pagos.js';
+import { createCheckout, paymentsOn, paymentsSetup } from '../_pagos.js';
 
-export const onRequestGet = ({ env }) => json({ activo: paymentsOn(env) });
+export const onRequestGet = ({ env }) => json(paymentsSetup(env));
 
 export async function onRequestPost({ request, env }) {
   if (!paymentsOn(env)) return json({ error: 'El pago en línea todavía no está encendido.' }, 503);

@@ -13,7 +13,17 @@ const MP = 'https://api.mercadopago.com';
 const DAY = 86400000;
 export const MONTHS = [1, 3, 6, 12];
 
-export const paymentsOn = (env) => !!env.MP_ACCESS_TOKEN && !!serviceAccount(env);
+// Con la clave de prueba no se enciende: cualquiera con una tarjeta de prueba se
+// llevaría un plan gratis en la página real.
+const isTestKey = (env) => /^\s*TEST-/.test(env.MP_ACCESS_TOKEN || '');
+export const paymentsOn = (env) => !!env.MP_ACCESS_TOKEN && !isTestKey(env) && !!serviceAccount(env);
+
+/** Qué falta para cobrar. Nunca dice nada de las claves, solo si están. */
+export const paymentsSetup = (env) => ({
+  activo: paymentsOn(env),
+  mercadoPago: !env.MP_ACCESS_TOKEN ? 'falta' : isTestKey(env) ? 'prueba' : 'listo',
+  firebase: serviceAccount(env) ? 'listo' : 'falta',
+});
 
 async function mp(env, path, body) {
   const res = await fetch(MP + path, {

@@ -13,15 +13,23 @@ async function post<T>(url: string, body: object): Promise<T> {
   return data as T;
 }
 
-/** ¿Está encendido el cobro con Mercado Pago? (functions/api/pagar.js) */
-export async function onlinePaymentReady(): Promise<boolean> {
+export interface PaymentSetup {
+  activo: boolean;
+  mercadoPago?: 'falta' | 'prueba' | 'listo';
+  firebase?: 'falta' | 'listo';
+}
+
+/** Cómo está el cobro con Mercado Pago (functions/api/pagar.js). Null si no se pudo preguntar. */
+export async function paymentSetup(): Promise<PaymentSetup | null> {
   try {
     const res = await fetch('/api/pagar');
-    return res.ok && (await res.json()).activo === true;
+    return res.ok ? await res.json() : null;
   } catch {
-    return false;
+    return null;
   }
 }
+
+export const onlinePaymentReady = async () => (await paymentSetup())?.activo === true;
 
 /** Crea el pago y devuelve la dirección de Mercado Pago a donde hay que ir. */
 export async function startPayment(businessId: string, plan: string, months: number): Promise<string> {

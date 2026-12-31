@@ -119,9 +119,8 @@ export function Terms() {
       </Block>
       <Block title="Planes y pagos">
         <p>
-          Hay un plan gratis y planes de pago mensuales con los precios que se muestran en el sitio. Puedes pagar en
-          línea con Mercado Pago, y el plan se activa al acreditarse, o por transferencia cuando esté disponible, y se activa al
-          confirmarla. Los planes no se renuevan solos: al vencer, tu tienda pasa al plan Gratis
+          Hay un plan gratis y planes de pago mensuales con los precios que se muestran en el sitio. Se pagan en
+          línea con Mercado Pago y el plan se activa solo al acreditarse el pago. Los planes no se renuevan solos: al vencer, tu tienda pasa al plan Gratis
           y conservas tus productos y tu diseño guardado.
         </p>
         <p>
@@ -165,8 +164,8 @@ export function Refunds() {
           ese plazo no se devuelven los días ya usados.
         </p>
         <p>
-          Escribe a <Mail /> con el nombre de tu tienda y tu comprobante. Devolvemos el dinero por Mercado Pago o
-          por transferencia, según cómo pagaste.
+          Escribe a <Mail /> con el nombre de tu tienda y tu comprobante de Mercado Pago. Devolvemos el dinero por
+          Mercado Pago, a la misma forma de pago que usaste.
         </p>
       </Block>
       <Block title="Si compraste en una tienda">

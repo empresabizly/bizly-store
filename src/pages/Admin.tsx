@@ -1,11 +1,13 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { collection, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, query, where } from 'firebase/firestore';
+import { collection, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import PanelLayout from '../components/PanelLayout';
 import { AccessCode, Business, PaymentConfig, PaymentRequest } from '../types';
 import GrowthPanel from '../growth/GrowthPanel';
+import { PaymentRow } from '../growth/funnel';
+import PaymentsPanel from '../components/PaymentsPanel';
 import { PAID_PLANS, PLAN_FEATURES, getEffectivePlan } from '../config/plans';
 
 const GRANTABLE_PLANS = PAID_PLANS;
@@ -39,6 +41,7 @@ export default function Admin() {
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [domains, setDomains] = useState<Business[]>([]);
   const [pay, setPay] = useState<PaymentConfig>({});
+  const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [payMsg, setPayMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [manualMsg, setManualMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -59,13 +62,15 @@ export default function Admin() {
           const list = snap.docs.map((d) => d.data() as AccessCode);
           list.sort((a, b) => b.createdAt - a.createdAt);
           setCodes(list);
-          const [reqSnap, paySnap, domainSnap] = await Promise.all([
+          const [reqSnap, paySnap, domainSnap, paidSnap] = await Promise.all([
             getDocs(collection(db, 'paymentRequests')),
             getDoc(doc(db, 'config', 'pagos')),
             getDocs(query(collection(db, 'businesses'), where('domainRequest', '>', ''))),
+            getDocs(query(collection(db, 'payments'), orderBy('createdAt', 'desc'), limit(10))),
           ]);
           setRequests(reqSnap.docs.map((d) => d.data() as PaymentRequest).sort((a, b) => a.createdAt - b.createdAt));
           setDomains(domainSnap.docs.map((d) => d.data() as Business));
+          setPayments(paidSnap.docs.map((d) => d.data() as PaymentRow));
           if (paySnap.exists()) setPay(paySnap.data() as PaymentConfig);
         }
       } catch {
@@ -190,14 +195,9 @@ export default function Admin() {
   async function savePayment(e: FormEvent) {
     e.preventDefault();
     setPayMsg(null);
-    const badLink = Object.values(pay.links || {}).some((l) => l && !/^https:\/\//.test(l));
-    if (badLink) {
-      setPayMsg({ ok: false, text: 'Los enlaces de cobro deben empezar con https://' });
-      return;
-    }
     try {
-      await setDoc(doc(db, 'config', 'pagos'), pay);
-      setPayMsg({ ok: true, text: 'Guardado. Tus clientes ya ven estos datos al pagar.' });
+      await setDoc(doc(db, 'config', 'pagos'), { whatsapp: (pay.whatsapp || '').trim() });
+      setPayMsg({ ok: true, text: 'Guardado.' });
     } catch {
       setPayMsg({ ok: false, text: 'No se pudo guardar. Revisa las reglas de Firestore.' });
     }
@@ -269,12 +269,12 @@ export default function Admin() {
               </p>
             )}
 
+            <PaymentsPanel payments={payments} />
+
+            {requests.length > 0 && (
             <section>
-              <h2 className="font-heading text-lg font-semibold mb-1">Pagos por revisar</h2>
+              <h2 className="font-heading text-lg font-semibold mb-1">Avisos de pago anteriores</h2>
               <p className="text-xs text-black/60 mb-4">Confirma que el dinero te llegó antes de activar.</p>
-              {requests.length === 0 ? (
-                <p className="bg-white rounded-xl border border-black/10 p-5 text-sm text-black/50">No hay pagos pendientes.</p>
-              ) : (
                 <div className="space-y-2">
                   {requests.map((r) => (
                     <div key={r.businessId} className="bg-white rounded-xl border border-black/10 p-4">
@@ -303,8 +303,8 @@ export default function Admin() {
                     </div>
                   ))}
                 </div>
-              )}
             </section>
+            )}
 
             {domains.length > 0 && (
               <section>
@@ -339,51 +339,22 @@ export default function Admin() {
             </section>
 
             <section>
-              <h2 className="font-heading text-lg font-semibold mb-1">Mis datos para cobrar</h2>
-              <p className="text-xs text-black/60 mb-4">Es lo que ve un cliente cuando elige un plan.</p>
+              <h2 className="font-heading text-lg font-semibold mb-1">WhatsApp de atención</h2>
+              <p className="text-sm text-black/60 mb-4">
+                A este número te escriben los dueños de tiendas que quieren conectar su dominio o pedir un diseño a la medida.
+              </p>
               <form onSubmit={savePayment} className="bg-white rounded-xl border border-black/10 p-5 space-y-3">
-                {(
-                  [
-                    ['whatsapp', 'WhatsApp para comprobantes (10 dígitos)'],
-                    ['bank', 'Banco'],
-                    ['holder', 'A nombre de'],
-                    ['account', 'CLABE o número de tarjeta para depósito'],
-                    ['siteHost', 'Dirección de Cloudflare de esta página (termina en .pages.dev)'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <label key={key} className="block text-xs font-medium text-black/60">
-                    {label}
-                    <input
-                      value={pay[key] || ''}
-                      onChange={(e) => setPay({ ...pay, [key]: e.target.value })}
-                      autoComplete="off"
-                      className="w-full mt-1 px-3 py-2 border rounded-lg text-sm text-black"
-                    />
-                  </label>
-                ))}
-                <label className="block text-xs font-medium text-black/60">
-                  Instrucciones (opcional, por ejemplo cómo depositar en OXXO)
-                  <textarea
-                    value={pay.instructions || ''}
-                    onChange={(e) => setPay({ ...pay, instructions: e.target.value })}
-                    rows={2}
-                    className="w-full mt-1 px-3 py-2 border rounded-lg text-sm text-black"
-                  />
-                </label>
-                {PAID_PLANS.map((p) => (
-                  <label key={p} className="block text-xs font-medium text-black/60">
-                    Enlace de cobro del plan {PLAN_FEATURES[p].label}, ${PLAN_FEATURES[p].monthlyPrice} (opcional)
-                    <input
-                      value={pay.links?.[p] || ''}
-                      onChange={(e) => setPay({ ...pay, links: { ...pay.links, [p]: e.target.value.trim() } })}
-                      placeholder="https://"
-                      className="w-full mt-1 px-3 py-2 border rounded-lg text-sm text-black"
-                    />
-                  </label>
-                ))}
+                <input
+                  type="tel"
+                  aria-label="WhatsApp de atención, 10 dígitos"
+                  placeholder="10 dígitos"
+                  value={pay.whatsapp || ''}
+                  onChange={(e) => setPay({ whatsapp: e.target.value })}
+                  className="w-full px-4 py-2 border rounded-lg"
+                />
                 {payMsg && <p className={`text-sm ${payMsg.ok ? 'text-bizly-green' : 'text-red-600'}`}>{payMsg.text}</p>}
                 <button type="submit" className="w-full py-3 rounded-full bg-bizly-dark text-white font-semibold">
-                  Guardar mis datos
+                  Guardar número
                 </button>
               </form>
             </section>
@@ -502,7 +473,7 @@ export default function Admin() {
             <section>
               <h2 className="font-heading text-lg font-semibold mb-1">Activar plan manualmente</h2>
               <p className="text-xs text-black/60 mb-4">
-                Para activar un plan sin aviso de pago. Pega el enlace de la tienda.
+                Para regalar un plan. Los que pagan se activan solos. Pega el enlace de la tienda.
               </p>
               <form onSubmit={handleManualActivate} className="bg-white rounded-xl border border-black/10 p-5 space-y-4">
                 <input

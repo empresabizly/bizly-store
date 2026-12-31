@@ -99,8 +99,10 @@ test('crear pago: precio del servidor, solo el dueño y solo opciones válidas',
   assert.equal((await post(pagar, { businessId: '../admins/x', plan: 'negocio', months: 1 })).code, 400);
   assert.equal((await post(pagar, { businessId: 'mia', plan: 'negocio', months: 1 }, { token: 'jefe' })).code, 409);
   assert.equal((await post(pagar, {}, { e: {} })).code, 503);
-  assert.deepEqual(await (await pagar.onRequestGet({ env })).json(), { activo: true });
-  assert.deepEqual(await (await pagar.onRequestGet({ env: { MP_ACCESS_TOKEN: 'x', FIREBASE_SERVICE_ACCOUNT: '{' } })).json(), { activo: false });
+  assert.deepEqual(await (await pagar.onRequestGet({ env })).json(), { activo: true, mercadoPago: 'listo', firebase: 'listo' });
+  assert.deepEqual(await (await pagar.onRequestGet({ env: { MP_ACCESS_TOKEN: 'x', FIREBASE_SERVICE_ACCOUNT: '{' } })).json(), { activo: false, mercadoPago: 'listo', firebase: 'falta' });
+  // La clave de prueba no enciende el cobro: regalaría planes.
+  assert.deepEqual(await (await pagar.onRequestGet({ env: { ...env, MP_ACCESS_TOKEN: ' TEST-1' } })).json(), { activo: false, mercadoPago: 'prueba', firebase: 'listo' });
 });
 
 test('pago aprobado: activa el plan una sola vez, aunque avisen varias', async () => {

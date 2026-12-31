@@ -20,8 +20,8 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
 - `src/components/PanelLayout.tsx`: marco del panel del dueño (menú lateral).
 - `src/pages/StoreLink.tsx`: enlace, código QR y dominio propio.
 - `src/pages/DesignStudio.tsx`: estudio de diseño con vista previa en vivo.
-- `src/pages/Plans.tsx`: elegir plan, pagar y mandar comprobante.
-- `src/pages/Admin.tsx`: pagos por revisar, datos de cobro, códigos y activación manual.
+- `src/pages/Plans.tsx`: elegir plan y pagar con Mercado Pago (única forma de pago).
+- `src/pages/Admin.tsx`: estado y pagos de Mercado Pago, crecimiento, códigos y activación manual.
 - `src/pages/Legal.tsx`: privacidad, términos y devoluciones.
 - `firestore.rules`: seguridad. **Hay que pegarlas a mano en Firebase cada vez que cambien.**
 - `pruebas/`: pruebas de las reglas; corren solas en GitHub con cada cambio.
@@ -32,9 +32,8 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
 - Los límites están activos (`ENFORCE_PLAN_LIMITS = true`).
 - Prueba: 7 días del diseño del plan Básico, una vez por negocio, sin tarjeta, al subir 3 productos. Conserva los topes de
   productos y fotos de Gratis para que nadie llene los servidores y se lo quede (`isTrial` en `plans.ts`).
-- El pago es automático con Mercado Pago (ver abajo). Mientras falte alguna de sus dos claves, la página vuelve sola al
-  pago manual: el cliente manda comprobante y el administrador activa. Los datos de cobro se escriben en el panel de
-  administrador, nunca en el código (este repositorio es público).
+- Los planes se cobran **solo** con Mercado Pago (ver abajo); no hay transferencias directas ni comprobantes. Mientras falte
+  alguna de sus dos claves, la página avisa que el pago se abre pronto y el panel de administrador dice cuál falta.
 - Al vencer un plan la tienda vuelve a Gratis; el diseño guardado no se borra y regresa al renovar.
 
 ## Cobros con Mercado Pago
@@ -42,7 +41,7 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
 - No es cargo recurrente: se paga por mes y no se renueva solo. El precio siempre sale de `src/config/plans.ts`.
 - `functions/_pagos.js` hace todo; `functions/_firebase.js` escribe en Firestore; `functions/api/` tiene `pagar`,
   `confirmar-pago` (cuando el cliente regresa) y `mercadopago` (aviso automático).
-- Cada pago queda en la colección `payments`; nadie la puede leer desde la app, solo en la consola de Firebase. Si dice
+- Cada pago queda en la colección `payments`; solo el administrador la ve, en su panel. Si dice
   `sin_tienda`, la tienda ya no existía: hay que devolver ese dinero.
 - Una devolución total en Mercado Pago quita el tiempo de ese pago sola.
 - Claves en Cloudflare Pages → bizly-store → Settings → Variables and Secrets → Production, las dos de tipo **Secret**, y

@@ -27,7 +27,7 @@ export default function StoreLink() {
   }
 
   const allowed = getPlanFeatures(business).customDomain;
-  const target = config?.siteHost || window.location.host;
+  const target = 'bizly-store.pages.dev'; // a donde apuntan los dominios propios
   const requested = business.domainRequest;
 
   async function request(e: FormEvent) {

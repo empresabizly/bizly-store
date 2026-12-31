@@ -122,15 +122,10 @@ export interface StudioConfig extends Recipe {
 
 // Datos de cobro que el administrador escribe en su panel (config/pagos).
 export interface PaymentConfig {
-  whatsapp?: string;
-  bank?: string;
-  holder?: string;
-  account?: string;
-  instructions?: string;
-  siteHost?: string; // dirección .pages.dev, a donde apuntan los dominios propios
-  links?: Partial<Record<Business['plan'], string>>; // enlace de cobro por plan (ej. Mercado Pago)
+  whatsapp?: string; // atención a dueños: dominios y diseños a la medida
 }
 
+/** Avisos de transferencias, de antes de cobrar solo con Mercado Pago. */
 export interface PaymentRequest {
   businessId: string;
   businessName: string;

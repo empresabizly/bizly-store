@@ -3,7 +3,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { PaymentConfig } from '../types';
 
-/** Datos de cobro que el administrador escribió en su panel (config/pagos). */
+/** Contacto que el administrador escribió en su panel (config/pagos). */
 export function usePaymentConfig(): PaymentConfig | null {
   const [config, setConfig] = useState<PaymentConfig | null>(null);
   useEffect(() => {
