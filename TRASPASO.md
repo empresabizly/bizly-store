@@ -55,6 +55,12 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
 - En el panel, productos y categorías se cambian **solo** con `src/data/catalog.ts`, que avisa del cambio con `catalogAt`. Si se
   edita algo a mano en Firebase, la tienda lo muestra a las 6 horas o al guardar cualquier producto.
 
+## App instalable (mientras sale la de Google Play)
+- `/app` explica e instala Bizly Store desde el navegador (`src/pages/AppPage.tsx`, textos en `src/marketing/app.ts`). También se
+  ofrece en el panel, al terminar de crear la tienda, en el menú y en la portada (`src/components/InstallApp.tsx`).
+- `public/manifest.json`: la app abre `/dashboard`. No cambiar su `id`, o los celulares la toman por otra app.
+- Al salir en Google Play: poner su enlace en `PLAY_URL` (`src/utils/install.ts`) y cambiar los textos que dicen que todavía no está.
+
 ## Enlaces y dominios
 - Enlace corto: `dominio/mi-tienda` (el anterior `/tienda/mi-tienda` sigue funcionando). No se cambia después de crearlo.
 - Dominio propio (plan Negocio): el dueño lo escribe en "Enlace y dominio" y agrega un CNAME; el administrador lo da de

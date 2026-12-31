@@ -232,6 +232,7 @@ export const FAQ: { q: string; a: string }[] = [
   { q: '¿Cobran comisión por mis ventas?', a: 'No. Bizly Store no toca tu dinero: el pago lo acuerdas con tu cliente y es completo para ti.' },
   { q: '¿Cómo me pagan mis clientes?', a: 'Como tú prefieras: efectivo, transferencia o tu terminal. El pedido llega a tu WhatsApp y ahí se ponen de acuerdo.' },
   { q: '¿Necesito computadora o saber de diseño?', a: 'No. Todo se hace desde el celular: escoges una plantilla, subes fotos y listo.' },
+  { q: '¿Tiene app?', a: 'Sí. La instalas gratis desde store.bizlystudio.com/app, en Android o iPhone. Todavía no está en Google Play.' },
   { q: '¿Los planes se renuevan solos?', a: 'No. Pagas por mes cuando tú quieras. Si no renuevas, tu tienda sigue abierta en el plan Gratis y conservas tus productos y tu diseño guardado.' },
   { q: '¿Puedo usar mi propio dominio?', a: 'Sí, en el plan Negocio. El dominio se compra aparte y te ayudamos a conectarlo.' },
 ];

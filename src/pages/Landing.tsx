@@ -27,6 +27,7 @@ export default function Landing() {
         <OrderFlow />
         <Examples />
         <Studio />
+        <OnYourPhone />
         <Pricing />
         <section id="preguntas" className="py-14 lg:py-24 scroll-mt-4">
           <div className={`${WRAP} grid lg:grid-cols-[1fr_1.6fr] gap-8 lg:gap-16`}>
@@ -215,6 +216,31 @@ function Studio() {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** Lleva a /app, donde se instala. */
+function OnYourPhone() {
+  return (
+    <section className="overflow-hidden">
+      <div className={`${WRAP} grid md:grid-cols-[1.2fr_1fr] gap-9 lg:gap-16 items-center`}>
+        <div className="pt-14 md:py-20 lg:py-28">
+          <h2 className={H2}>Atiende tu tienda desde una app</h2>
+          <p className="mt-4 text-lg text-black/70 leading-relaxed max-w-md">
+            Instala Bizly Store en tu celular y ten tus pedidos, tus productos y tu enlace a un toque. Gratis, en Android y iPhone.
+          </p>
+          <Link to="/app" className="mt-7 w-full sm:w-auto inline-flex items-center justify-center gap-3 min-h-[56px] pl-4 pr-7 rounded-lg bg-bizly-dark text-white font-heading font-semibold hover:bg-black">
+            <img src="/icon-app-192.png" alt="" width={32} height={32} loading="lazy" className="w-8 h-8 rounded-lg ring-1 ring-white/25" />
+            Instalar la app
+          </Link>
+        </div>
+        <div className="h-[330px] md:h-[480px] overflow-hidden md:self-end">
+          <div className="w-[250px] lg:w-[290px] mx-auto rounded-[2.1rem] bg-black p-[7px]">
+            <img src="/demos/app-pedidos.webp" alt="Pedidos de una tienda de ejemplo en la app" width={780} height={1688} loading="lazy" className="block w-full h-auto rounded-[1.7rem]" />
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

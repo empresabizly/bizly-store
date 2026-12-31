@@ -55,6 +55,7 @@ export function SiteFooter() {
         <nav aria-label="Legal">
           <h2 className="font-heading font-semibold text-white mb-2">Bizly Store</h2>
           <a href="/#planes" className="block py-1.5 hover:text-white">Planes</a>
+          <Link to="/app" className="block py-1.5 hover:text-white">Instalar la app</Link>
           <Link to="/login" className="block py-1.5 hover:text-white">Iniciar sesión</Link>
           <Link to="/privacidad" className="block py-1.5 hover:text-white">Privacidad</Link>
           <Link to="/terminos" className="block py-1.5 hover:text-white">Términos</Link>

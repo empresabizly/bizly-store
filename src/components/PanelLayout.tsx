@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getPlanFeatures } from '../config/plans';
+import { useInstall } from '../utils/install';
 import { storePath, storeUrl, withoutProtocol } from '../config/site';
 
 export type PanelTab =
@@ -53,6 +54,7 @@ const GROUPS: { title?: string; tabs: { key: PanelTab; label: string; to: string
 /** Marco del panel del dueño: menú a la izquierda en computadora, desplegable en celular. */
 export default function PanelLayout({ active, children }: { active: PanelTab; children: ReactNode }) {
   const { business, logout } = useAuth();
+  const app = useInstall();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -106,7 +108,13 @@ export default function PanelLayout({ active, children }: { active: PanelTab; ch
           </div>
         ))}
       </nav>
-      <div className="px-6 py-5 border-t border-white/10 text-sm">
+      <div className="px-6 py-5 border-t border-white/10 text-sm space-y-4">
+        {app && !app.installed && (
+          <Link to="/app" className="flex items-center gap-3 text-[15px] font-semibold text-bizly-lime">
+            <img src="/icon-app-192.png" alt="" width={28} height={28} className="w-7 h-7 rounded-md ring-1 ring-white/25" />
+            Instalar la app
+          </Link>
+        )}
         <button onClick={logout} className="text-white/70 hover:text-white">
           Cerrar sesión
         </button>

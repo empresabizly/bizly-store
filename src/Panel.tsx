@@ -1,5 +1,5 @@
 /** Todo lo que necesita cuenta: registro, creación de la tienda y panel del dueño. */
-import { ReactElement } from 'react';
+import { ReactElement, useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
@@ -21,6 +21,7 @@ import Settings from './pages/Settings';
 import Stats from './pages/Stats';
 import StoreLink from './pages/StoreLink';
 import Studio from './pages/Studio';
+import { registerWorker } from './utils/install';
 
 const PRIVATE: [string, ReactElement][] = [
   ['/onboarding', <Onboarding />],
@@ -42,6 +43,7 @@ const PRIVATE: [string, ReactElement][] = [
 ];
 
 export default function Panel() {
+  useEffect(registerWorker, []);
   return (
     <AuthProvider>
       <Routes>

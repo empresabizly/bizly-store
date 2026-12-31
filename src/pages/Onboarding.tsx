@@ -4,6 +4,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import QuickProduct from '../components/QuickProduct';
 import LogoUploader from '../components/LogoUploader';
 import ShareStoreCard from '../components/ShareStoreCard';
+import { InstallCard } from '../components/InstallApp';
 import { slugProblem, slugify, storePath } from '../config/site';
 import { ALL_ENGINES, EngineKey, getStoreEngine } from '../config/storeTemplates';
 import { useAuth } from '../context/AuthContext';
@@ -313,6 +314,7 @@ export default function Onboarding() {
         )}
         <div className="mt-6 space-y-5">
           <ShareStoreCard business={business} />
+          <InstallCard always />
           <section className="border border-black/15 rounded-xl p-5 sm:p-7">
             <h2 className="font-heading text-lg font-semibold">Tu logo</h2>
             <p className="text-sm text-black/65 mt-1 mb-4">Sale en tu tienda y cuando compartes el enlace. Lo puedes subir ahora o después.</p>

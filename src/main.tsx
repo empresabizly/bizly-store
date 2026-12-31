@@ -2,6 +2,9 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
+import { listenForInstall } from './utils/install';
+
+listenForInstall();
 
 // Tras publicar una versión nueva, una pestaña vieja pide archivos que ya no existen: se recarga una vez.
 window.addEventListener('vite:preloadError', (e) => {

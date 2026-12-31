@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { isPlatformHost } from './config/site';
 import { findDemo } from './demos/data';
 import { PAGES } from './marketing/pages';
+import AppPage from './pages/AppPage';
 import Guide from './pages/Guide';
 import Landing from './pages/Landing';
 import { Privacy, Refunds, Terms } from './pages/Legal';
@@ -44,6 +45,7 @@ function Platform() {
       {PAGES.map((p) => (
         <Route key={p.slug} path={`/${p.slug}`} element={<Guide page={p} />} />
       ))}
+      <Route path="/app" element={<AppPage />} />
       <Route path="/privacidad" element={<Privacy />} />
       <Route path="/terminos" element={<Terms />} />
       <Route path="/devoluciones" element={<Refunds />} />

@@ -19,10 +19,10 @@ function draw(text: string): { path: string; size: number } {
   return { path, size: count + MARGIN * 2 };
 }
 
-export default function QrCode({ text, className }: { text: string; className?: string }) {
+export default function QrCode({ text, className, label = 'Código QR de tu tienda' }: { text: string; className?: string; label?: string }) {
   const { path, size } = useMemo(() => draw(text), [text]);
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Código QR de tu tienda" shapeRendering="crispEdges" className={className}>
+    <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges" className={className}>
       <rect width={size} height={size} fill="#fff" />
       <path d={path} fill="#000" />
     </svg>

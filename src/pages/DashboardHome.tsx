@@ -11,6 +11,7 @@ import { tipsFor } from '../growth/advice';
 import TrialOffer from '../components/TrialOffer';
 import { playNotificationSound, requestNotificationPermission, showBrowserNotification } from '../utils/notifications';
 import ShareStoreCard from '../components/ShareStoreCard';
+import { InstallCard } from '../components/InstallApp';
 
 export default function DashboardHome() {
   const { user, business, loading: authLoading } = useAuth();
@@ -110,6 +111,8 @@ export default function DashboardHome() {
             </div>
           </div>
         )}
+
+        <InstallCard />
 
         {!loadingData && <SetupSteps business={business} hasProducts={products.length > 0} hasOrders={orders.length > 0} />}
 
