@@ -1,13 +1,14 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { findDemo } from '../demos/data';
 import { track } from '../growth/metrics';
 import { rememberStart } from '../growth/start';
 import { Phone } from '../marketing/parts';
+import { LegalLink, LegalSheet } from './Legal';
 
 export default function Register() {
-  const { register } = useAuth();
+  const { register, user, business, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [start] = useState(() => rememberStart(params));
@@ -18,6 +19,11 @@ export default function Register() {
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Quien ya entró no necesita otra cuenta: sigue donde se quedó.
+  useEffect(() => {
+    if (user && !authLoading && !loading) navigate(business ? '/dashboard' : '/onboarding', { replace: true });
+  }, [user, business, authLoading, loading, navigate]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -30,7 +36,7 @@ export default function Register() {
     try {
       await register(email.trim(), password, name.trim());
       track('registro');
-      navigate('/onboarding');
+      navigate('/onboarding', { replace: true });
     } catch (err: any) {
       setError(traduceErrorFirebase(err.code));
     } finally {
@@ -75,8 +81,8 @@ export default function Register() {
             </button>
           </form>
           <p className="text-sm mt-4 text-black/60">
-            Al continuar aceptas los <Link to="/terminos" className="underline">términos</Link> y el{' '}
-            <Link to="/privacidad" className="underline">aviso de privacidad</Link>.
+            Al continuar aceptas los <LegalLink page="terminos">términos</LegalLink> y el{' '}
+            <LegalLink page="privacidad">aviso de privacidad</LegalLink>.
           </p>
           <p className="mt-6">
             ¿Ya tienes cuenta? <Link to="/login" className="font-semibold underline underline-offset-4">Inicia sesión</Link>
@@ -86,6 +92,7 @@ export default function Register() {
       <aside className="hidden lg:flex items-end justify-center overflow-hidden max-h-screen sticky top-0 pt-16" style={{ backgroundColor: demo.bg, color: demo.dark ? '#fff' : undefined }}>
         <Phone demo={demo.key} moves alt={`${demo.store}, tienda de ejemplo`} className="w-[330px] translate-y-20" />
       </aside>
+      <LegalSheet />
     </div>
   );
 }

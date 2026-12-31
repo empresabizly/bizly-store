@@ -8,6 +8,7 @@ import { Business } from '../types';
 import { PAID_PLANS, PLAN_FEATURES, getEffectivePlan, isTrial } from '../config/plans';
 import { track } from '../growth/metrics';
 import PlanList from '../components/PlanList';
+import { LegalLink, LegalSheet } from './Legal';
 import { PaymentStatus, checkPayment, onlinePaymentReady, startPayment } from '../utils/onlinePayment';
 
 const RESULTS: Record<Exclude<PaymentStatus, 'ajeno'> | 'revisando' | 'error', { title: string; text: string }> = {
@@ -59,7 +60,7 @@ export default function Plans() {
   }, [ready, paymentId]);
 
   useEffect(() => {
-    if (!loading && !business) navigate('/onboarding');
+    if (!loading && !business) navigate('/onboarding', { replace: true });
   }, [loading, business, navigate]);
 
   if (!business) {
@@ -201,18 +202,19 @@ export default function Plans() {
             )}
             <p className="text-xs text-black/50 mt-4">
               Al pagar aceptas los{' '}
-              <Link to="/terminos" className="underline">
+              <LegalLink page="terminos">
                 términos
-              </Link>{' '}
+              </LegalLink>{' '}
               y la{' '}
-              <Link to="/devoluciones" className="underline">
+              <LegalLink page="devoluciones">
                 política de devoluciones
-              </Link>
+              </LegalLink>
               .
             </p>
           </section>
         )}
 
+        <LegalSheet />
         <CustomDesignCard businessName={business.name} />
 
         <p className="text-sm text-black/60">

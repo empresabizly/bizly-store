@@ -46,7 +46,7 @@ export default function Admin() {
   const [manualMsg, setManualMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
-    if (!authLoading && !business) navigate('/onboarding');
+    if (!authLoading && !business) navigate('/onboarding', { replace: true });
   }, [authLoading, business, navigate]);
 
   useEffect(() => {

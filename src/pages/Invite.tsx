@@ -16,7 +16,7 @@ export default function Invite() {
   const id = business?.id;
 
   useEffect(() => {
-    if (!loading && !business) navigate('/onboarding');
+    if (!loading && !business) navigate('/onboarding', { replace: true });
   }, [loading, business, navigate]);
   useEffect(() => {
     if (id) loadReferrals(id).then(setRows).catch(() => setFailed(true));

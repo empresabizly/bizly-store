@@ -19,7 +19,7 @@ export default function StoreLink() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!loading && !business) navigate('/onboarding');
+    if (!loading && !business) navigate('/onboarding', { replace: true });
   }, [loading, business, navigate]);
 
   if (!business) {

@@ -30,7 +30,7 @@ export default function Coupons() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!authLoading && !business) navigate('/onboarding');
+    if (!authLoading && !business) navigate('/onboarding', { replace: true });
   }, [authLoading, business, navigate]);
 
   useEffect(() => {

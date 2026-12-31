@@ -1,5 +1,5 @@
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import QuickProduct from '../components/QuickProduct';
 import LogoUploader from '../components/LogoUploader';
@@ -47,7 +47,9 @@ function firstDraft(): Draft {
 export default function Onboarding() {
   const { user, business, loading: authLoading, refreshBusiness } = useAuth();
   const navigate = useNavigate();
-  const [step, setStep] = useState(0);
+  // Cada paso es una entrada del historial: el botón Atrás del celular regresa un paso y no saca de aquí.
+  const step = (useLocation().state as { step?: number } | null)?.step ?? 0;
+  const placed = useRef(false);
   const [draft, setDraft] = useState<Draft>(firstDraft);
   const [products, setProducts] = useState<Product[] | null>(null);
   const [error, setError] = useState('');
@@ -71,16 +73,36 @@ export default function Onboarding() {
     loadProducts(id)
       .then((list) => {
         setProducts(list);
-        setStep((s) => (s >= 4 ? s : list.length ? 5 : 4));
+        placed.current = true;
+        if (step < 4) navigate('/onboarding', { replace: true, state: { step: list.length ? 5 : 4 } });
       })
       .catch(() => setProducts([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  function go(to: number) {
-    setError('');
-    setStep(to);
+  // Con la tienda ya creada, regresar a los pasos de antes no tiene caso: va a su panel.
+  const tooFar = !!id && !!products && placed.current && step < 4;
+  useEffect(() => {
+    if (tooFar) navigate('/dashboard', { replace: true });
+  }, [tooFar, navigate]);
+
+  const shown = useRef(step);
+  useEffect(() => {
+    if (shown.current === step) return;
+    shown.current = step;
     window.scrollTo(0, 0);
     setTimeout(() => title.current?.focus(), 30);
+  }, [step]);
+
+  function go(to: number, replace = false) {
+    setError('');
+    navigate('/onboarding', { replace, state: { step: to } });
+  }
+
+  function back() {
+    setError('');
+    if (window.history.state?.idx > 0) navigate(-1);
+    else go(step - 1, true);
   }
 
   async function next(e: FormEvent) {
@@ -148,7 +170,7 @@ export default function Onboarding() {
         // nada que limpiar
       }
       setProducts([]);
-      go(4);
+      go(4, true);
       await refreshBusiness();
     } catch {
       setError('No se pudo crear tu tienda. Revisa tu internet e intenta de nuevo.');
@@ -157,7 +179,7 @@ export default function Onboarding() {
     }
   }
 
-  if (authLoading || (business && products === null)) {
+  if (authLoading || tooFar || (business && products === null)) {
     return <div className="min-h-screen flex items-center justify-center text-black/60">Cargando...</div>;
   }
 
@@ -175,7 +197,7 @@ export default function Onboarding() {
     {error && <p role="alert" className="mt-6 -mb-3 p-4 rounded-lg bg-red-50 text-red-800 font-medium">{error}</p>}
     <div className="mt-8 flex items-center gap-3">
       {step > 0 && step < 4 && (
-        <button type="button" onClick={() => go(step - 1)} className="min-h-[52px] px-5 rounded-lg border border-black/25 font-heading font-semibold">
+        <button type="button" onClick={back} className="min-h-[52px] px-5 rounded-lg border border-black/25 font-heading font-semibold">
           Atrás
         </button>
       )}

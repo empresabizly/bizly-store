@@ -43,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u);
       if (u) {
+        setLoading(true); // hasta saber si tiene tienda: si no, el panel lo mandaría a crear otra
         await loadBusiness(u.uid);
       } else {
         setBusiness(null);

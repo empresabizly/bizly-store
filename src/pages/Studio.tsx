@@ -29,7 +29,7 @@ export default function Studio() {
   const { business, loading, refreshBusiness } = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
-    if (!loading && !business) navigate('/onboarding');
+    if (!loading && !business) navigate('/onboarding', { replace: true });
   }, [loading, business, navigate]);
   if (!business) return <div className="min-h-screen flex items-center justify-center text-black/60">Abriendo Studio...</div>;
   return <Editor key={business.id} business={business} refresh={refreshBusiness} />;

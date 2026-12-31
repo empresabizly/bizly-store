@@ -69,7 +69,7 @@ export default function DesignStudio() {
   const [colorError, setColorError] = useState('');
 
   useEffect(() => {
-    if (!loading && !business) navigate('/onboarding');
+    if (!loading && !business) navigate('/onboarding', { replace: true });
   }, [loading, business, navigate]);
 
   const saved = useMemo<Draft | null>(

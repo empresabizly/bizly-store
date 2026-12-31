@@ -19,7 +19,7 @@ export default function Categories() {
   const [expandedCategoryId, setExpandedCategoryId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!authLoading && !business) navigate('/onboarding');
+    if (!authLoading && !business) navigate('/onboarding', { replace: true });
   }, [authLoading, business, navigate]);
 
   useEffect(() => {

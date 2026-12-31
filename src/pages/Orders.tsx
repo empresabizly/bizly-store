@@ -17,7 +17,7 @@ export default function Orders() {
   const knownOrderIds = useRef<Set<string> | null>(null);
 
   useEffect(() => {
-    if (!authLoading && !business) navigate('/onboarding');
+    if (!authLoading && !business) navigate('/onboarding', { replace: true });
   }, [authLoading, business, navigate]);
 
   useEffect(() => {

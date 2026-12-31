@@ -11,7 +11,7 @@ export default function SalesNotesSheet() {
     return <div className="min-h-screen flex items-center justify-center text-black/50">Cargando...</div>;
   }
   if (!business) {
-    navigate('/onboarding');
+    navigate('/onboarding', { replace: true });
     return null;
   }
 

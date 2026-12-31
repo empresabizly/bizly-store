@@ -1,17 +1,25 @@
-import { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { ReactNode, useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PLAN_FEATURES, TRIAL_DAYS, TRIAL_PLAN, TRIAL_PRODUCTS } from '../config/plans';
 
 export const CONTACT_EMAIL = 'contacto@bizlystudio.com';
 const UPDATED = '30 de diciembre de 2026';
 
+/** Regresa a donde estaba la persona. Solo va a la portada si llegó directo a esta página. */
+function BackButton() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))} className="min-h-[44px] -ml-2 px-2 text-base text-bizly-green font-semibold">
+      ← Volver
+    </button>
+  );
+}
+
 function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="min-h-screen bg-bizly-cream">
       <main className="max-w-2xl mx-auto px-6 py-12">
-        <Link to="/" className="text-sm text-bizly-green font-medium">
-          ← Bizly Store
-        </Link>
+        <BackButton />
         <h1 className="font-heading text-3xl font-bold mt-4">{title}</h1>
         <p className="text-sm text-black/50 mt-1">Última actualización: {UPDATED}</p>
         <div className="mt-8 space-y-6 text-[15px] leading-relaxed text-black/75">{children}</div>
@@ -34,6 +42,47 @@ function Mail() {
     <a href={`mailto:${CONTACT_EMAIL}`} className="text-bizly-green font-medium">
       {CONTACT_EMAIL}
     </a>
+  );
+}
+
+const SHEETS = { terminos: Terms, privacidad: Privacy, devoluciones: Refunds };
+type Sheet = keyof typeof SHEETS;
+
+/** Enlace que abre un texto legal encima de la pantalla actual, sin perder lo que la persona ya escribió. */
+export function LegalLink({ page, children }: { page: Sheet; children: ReactNode }) {
+  const { pathname, search } = useLocation();
+  return (
+    <Link to={pathname + search} state={{ legal: page }} className="underline">
+      {children}
+    </Link>
+  );
+}
+
+/** Va una vez en cada pantalla que use LegalLink. Es un paso del historial: el botón Atrás del celular también la cierra. */
+export function LegalSheet() {
+  const page = (useLocation().state as { legal?: Sheet } | null)?.legal;
+  const box = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!page) return;
+    const before = document.activeElement as HTMLElement | null;
+    box.current?.focus();
+    document.body.style.overflow = 'hidden';
+    const close = (e: KeyboardEvent) => e.key === 'Escape' && navigate(-1);
+    window.addEventListener('keydown', close);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', close);
+      before?.focus({ preventScroll: true });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
+  const Page = page && SHEETS[page];
+  if (!Page) return null;
+  return (
+    <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Texto legal" className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-bizly-cream outline-none">
+      <Page />
+    </div>
   );
 }
 

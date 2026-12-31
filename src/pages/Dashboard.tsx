@@ -18,7 +18,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!authLoading && user && !business) {
-      navigate('/onboarding');
+      navigate('/onboarding', { replace: true });
     }
   }, [authLoading, user, business, navigate]);
 

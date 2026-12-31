@@ -20,7 +20,7 @@ export default function Stats() {
   const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
-    if (!authLoading && !business) navigate('/onboarding');
+    if (!authLoading && !business) navigate('/onboarding', { replace: true });
   }, [authLoading, business, navigate]);
 
   useEffect(() => {
