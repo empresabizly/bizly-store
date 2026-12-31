@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { collection, query, where, getDocs, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { loadProducts } from '../data/catalog';
 import { useAuth } from '../context/AuthContext';
 import PanelLayout from '../components/PanelLayout';
 import { Business, Product, Order, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../types';
@@ -28,9 +29,7 @@ export default function DashboardHome() {
   useEffect(() => {
     if (!business) return;
 
-    getDocs(query(collection(db, 'products'), where('businessId', '==', business.id))).then((snap) => {
-      setProducts(snap.docs.map((d) => d.data() as Product));
-    });
+    loadProducts(business.id).then(setProducts).catch(() => {});
 
     // Escucha en tiempo real: cualquier pedido nuevo aparece al instante,
     // sin recargar la página, mientras tengas esta pestaña abierta.

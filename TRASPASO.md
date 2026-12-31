@@ -27,7 +27,7 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
 - `pruebas/`: pruebas de las reglas; corren solas en GitHub con cada cambio.
 
 ## Cómo funcionan los planes
-- Productos: Gratis 10, Básico 30, Emprendedor 80, Negocio 200. Fotos por producto: 2, 3, 5 y 5. Ninguno es ilimitado porque
+- Productos: Gratis 10, Básico 60, Emprendedor 200, Negocio 500. Fotos por producto: 2, 5, 6 y 8. Ninguno es ilimitado porque
   todo corre en servidores gratis. Las fotos se achican en el teléfono antes de subirse (`src/cloudinary/shrink.ts`).
 - Los límites están activos (`ENFORCE_PLAN_LIMITS = true`).
 - Prueba gratis de 14 días del plan Emprendedor, una vez por negocio, sin tarjeta.
@@ -48,6 +48,12 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
   después volver a publicar: `MP_ACCESS_TOKEN` (Access Token de producción) y `FIREBASE_SERVICE_ACCOUNT` (el archivo JSON
   completo de Firebase → Configuración del proyecto → Cuentas de servicio, proyecto `bizly-store`). Nunca van en el código.
 - Las reglas de Firestore no cambian.
+
+## Catálogo guardado
+- La tienda pide sus productos a `functions/api/catalogo.js`, que los guarda en Cloudflare: una visita gasta 2 lecturas de
+  Firestore y no una por producto. Solo guarda en dominios propios; en `pages.dev` siempre lee de Firestore.
+- En el panel, productos y categorías se cambian **solo** con `src/data/catalog.ts`, que avisa del cambio con `catalogAt`. Si se
+  edita algo a mano en Firebase, la tienda lo muestra a las 6 horas o al guardar cualquier producto.
 
 ## Enlaces y dominios
 - Enlace corto: `dominio/mi-tienda` (el anterior `/tienda/mi-tienda` sigue funcionando). No se cambia después de crearlo.

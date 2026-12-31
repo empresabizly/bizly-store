@@ -1,7 +1,8 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { doc, setDoc, getDoc, collection, query, where, getDocs, getCountFromServer } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getCountFromServer } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { loadCategories, saveProduct } from '../data/catalog';
 import { useAuth } from '../context/AuthContext';
 import { Product, ProductBadge, PRODUCT_BADGE_LABELS, Category } from '../types';
 import ImageUploader from '../components/ImageUploader';
@@ -41,15 +42,11 @@ export default function ProductForm() {
   const [businessCategories, setBusinessCategories] = useState<Category[]>([]);
 
   useEffect(() => {
-    async function loadCategories() {
+    async function load() {
       if (!business) return;
-      const q = query(collection(db, 'categories'), where('businessId', '==', business.id));
-      const snap = await getDocs(q);
-      const list = snap.docs.map((d) => d.data() as Category);
-      list.sort((a, b) => a.createdAt - b.createdAt);
-      setBusinessCategories(list);
+      setBusinessCategories(await loadCategories(business.id));
     }
-    loadCategories();
+    load();
   }, [business]);
 
   useEffect(() => {
@@ -147,7 +144,7 @@ export default function ProductForm() {
           return;
         }
       }
-      await setDoc(doc(db, 'products', id), product);
+      await saveProduct(product);
       navigate('/dashboard/productos');
     } catch {
       setError('No se pudo guardar el producto. Revisa tu internet e intenta de nuevo.');

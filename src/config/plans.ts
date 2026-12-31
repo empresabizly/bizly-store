@@ -9,7 +9,7 @@ export const TRIAL_DAYS = 14;
 export const TRIAL_PLAN: Business['plan'] = 'emprendedor';
 
 // Topes por plan: todo corre en servidores gratis (Cloudinary guarda las fotos y
-// Firestore cobra una lectura por producto en cada visita), así que ninguno es ilimitado.
+// Firestore cuenta cada producto que se lee), así que ninguno es ilimitado.
 // Si se bajan, las tiendas que ya pasaron el tope conservan lo suyo; solo no pueden agregar más.
 export interface PlanFeatures {
   label: string;
@@ -46,9 +46,9 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     price: '$49 MXN/mes',
     monthlyPrice: 49,
     tagline: 'Dale tu toque',
-    bullets: ['Hasta 30 productos', '3 fotos por producto', 'Foto de portada', 'Barra de avisos', 'Forma de botones y de fotos'],
-    maxProducts: 30,
-    maxPhotos: 3,
+    bullets: ['Hasta 60 productos', '5 fotos por producto', 'Foto de portada', 'Barra de avisos', 'Forma de botones y de fotos'],
+    maxProducts: 60,
+    maxPhotos: 5,
     removeBranding: false,
     customCover: true,
     advancedStats: false,
@@ -61,16 +61,16 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     monthlyPrice: 129,
     tagline: 'Tu tienda con diseño de marca',
     bullets: [
-      'Hasta 80 productos',
-      '5 fotos por producto',
+      'Hasta 200 productos',
+      '6 fotos por producto',
       '8 estilos completos listos para usar',
       'Tipografías, fondos y encabezados',
       'Banner de promoción',
       'Estadísticas de visitas y ventas',
       'Sin la marca Bizly',
     ],
-    maxProducts: 80,
-    maxPhotos: 5,
+    maxProducts: 200,
+    maxPhotos: 6,
     removeBranding: true,
     customCover: true,
     advancedStats: true,
@@ -84,15 +84,16 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     tagline: 'Diseña una tienda que solo sea tuya',
     bullets: [
       'Todo lo del plan Emprendedor',
-      'Hasta 200 productos',
+      'Hasta 500 productos',
+      '8 fotos por producto',
       'BIZLY STUDIO: editor visual de tu tienda',
       '8 diseños premium con estructura distinta',
       'Agrega, mueve y cambia cada sección',
       'Tu propio dominio (se compra aparte)',
       'Galería de fotos y preguntas frecuentes',
     ],
-    maxProducts: 200,
-    maxPhotos: 5,
+    maxProducts: 500,
+    maxPhotos: 8,
     removeBranding: true,
     customCover: true,
     advancedStats: true,

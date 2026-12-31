@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { loadProducts } from '../data/catalog';
 import { useAuth } from '../context/AuthContext';
 import PanelLayout from '../components/PanelLayout';
 import LockedFeature from '../components/LockedFeature';
@@ -26,14 +27,14 @@ export default function Stats() {
     async function load() {
       // Sin acceso no se leen los datos: cada lectura cuenta para la cuota gratis.
       if (!business || !getPlanFeatures(business).advancedStats) return;
-      const [ordersSnap, eventsSnap, productsSnap] = await Promise.all([
+      const [ordersSnap, eventsSnap, productList] = await Promise.all([
         getDocs(query(collection(db, 'orders'), where('businessId', '==', business.id))),
         getDocs(query(collection(db, 'events'), where('businessId', '==', business.id))),
-        getDocs(query(collection(db, 'products'), where('businessId', '==', business.id))),
+        loadProducts(business.id),
       ]);
       setOrders(ordersSnap.docs.map((d) => ({ ...(d.data() as Order), id: d.id })));
       setEvents(eventsSnap.docs.map((d) => ({ ...(d.data() as AnalyticsEvent), id: d.id })));
-      setProducts(productsSnap.docs.map((d) => d.data() as Product));
+      setProducts(productList);
       setLoadingData(false);
     }
     load();

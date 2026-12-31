@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { collection, query, where, getDocs, deleteDoc, doc, updateDoc } from 'firebase/firestore';
-import { db } from '../firebase/config';
+import { loadProducts, patchProduct, removeProduct } from '../data/catalog';
 import { useAuth } from '../context/AuthContext';
 import { Product } from '../types';
 import { getPlanFeatures } from '../config/plans';
 import PanelLayout from '../components/PanelLayout';
+import { sized } from '../store/ui';
 import { deleteCloudinaryImage } from '../cloudinary/deleteImage';
 
 export default function Dashboard() {
@@ -25,25 +25,23 @@ export default function Dashboard() {
   useEffect(() => {
     async function load() {
       if (!business) return;
-      const q = query(collection(db, 'products'), where('businessId', '==', business.id));
-      const snap = await getDocs(q);
-      setProducts(snap.docs.map((d) => d.data() as Product));
+      setProducts(await loadProducts(business.id));
       setLoadingProducts(false);
     }
     load();
   }, [business]);
 
   async function handleDelete(productId: string) {
-    if (!confirm('¿Eliminar este producto?')) return;
+    if (!business || !confirm('¿Eliminar este producto?')) return;
     const product = products.find((p) => p.id === productId);
-    await deleteDoc(doc(db, 'products', productId));
+    await removeProduct(business.id, productId);
     setProducts((prev) => prev.filter((p) => p.id !== productId));
     [product?.imageCloudinaryId, ...(product?.images || []).map((i) => i.id)].forEach((id) => deleteCloudinaryImage(id));
   }
 
   async function toggleAvailable(product: Product) {
     const newValue = !product.available;
-    await updateDoc(doc(db, 'products', product.id), { available: newValue });
+    await patchProduct(product.businessId, product.id, { available: newValue });
     setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, available: newValue } : p)));
   }
 
@@ -141,7 +139,7 @@ export default function Dashboard() {
                   <div key={p.id} className="bg-white rounded-xl border border-black/10 overflow-hidden">
                     <div className="relative aspect-square bg-black/5 flex items-center justify-center text-black/20 text-xs">
                       {p.imageUrl ? (
-                        <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" />
+                        <img src={sized(p.imageUrl, 400)} alt={p.name} loading="lazy" className="w-full h-full object-cover" />
                       ) : (
                         'Sin imagen'
                       )}

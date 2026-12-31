@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { collection, query, where, getDocs, doc, setDoc, deleteDoc, updateDoc, deleteField } from 'firebase/firestore';
-import { db } from '../firebase/config';
+import { loadCategories, loadProducts, patchCategory, patchProduct, removeCategory, saveCategory } from '../data/catalog';
 import { useAuth } from '../context/AuthContext';
 import PanelLayout from '../components/PanelLayout';
 import { Category, Product } from '../types';
@@ -26,23 +25,17 @@ export default function Categories() {
   useEffect(() => {
     async function load() {
       if (!business) return;
-      const q = query(collection(db, 'categories'), where('businessId', '==', business.id));
-      const snap = await getDocs(q);
-      const list = snap.docs.map((d) => d.data() as Category);
-      list.sort((a, b) => a.createdAt - b.createdAt);
-      setCategories(list);
+      setCategories(await loadCategories(business.id));
       setLoadingCategories(false);
-
-      const prodQ = query(collection(db, 'products'), where('businessId', '==', business.id));
-      const prodSnap = await getDocs(prodQ);
-      setProducts(prodSnap.docs.map((d) => d.data() as Product));
+      setProducts(await loadProducts(business.id));
     }
     load();
   }, [business]);
 
   async function assignProductToCategory(productId: string, categoryName: string, assign: boolean) {
+    if (!business) return;
     const newCategory = assign ? categoryName : '';
-    await updateDoc(doc(db, 'products', productId), { category: newCategory });
+    await patchProduct(business.id, productId, { category: newCategory });
     setProducts((prev) => prev.map((p) => (p.id === productId ? { ...p, category: newCategory } : p)));
   }
 
@@ -56,23 +49,24 @@ export default function Categories() {
       name: newName.trim(),
       createdAt: Date.now(),
     };
-    await setDoc(doc(db, 'categories', id), category);
+    await saveCategory(category);
     setCategories((prev) => [...prev, category]);
     setNewName('');
     setSaving(false);
   }
 
   async function handleDelete(categoryId: string) {
-    if (!confirm('¿Eliminar esta categoría? Los productos que la usan no se borran, solo dejarán de mostrarla.')) return;
+    if (!business || !confirm('¿Eliminar esta categoría? Los productos que la usan no se borran, solo dejarán de mostrarla.')) return;
     const cat = categories.find((c) => c.id === categoryId);
-    await deleteDoc(doc(db, 'categories', categoryId));
+    await removeCategory(business.id, categoryId);
     setCategories((prev) => prev.filter((c) => c.id !== categoryId));
     deleteCloudinaryImage(cat?.cloudinaryId);
   }
 
   async function handleImageUploaded(categoryId: string, result: CloudinaryUploadResult) {
+    if (!business) return;
     const previousId = categories.find((c) => c.id === categoryId)?.cloudinaryId;
-    await updateDoc(doc(db, 'categories', categoryId), {
+    await patchCategory(business.id, categoryId, {
       imageUrl: result.url,
       cloudinaryId: result.cloudinaryId,
     });
@@ -83,11 +77,9 @@ export default function Categories() {
   }
 
   async function handleImageRemoved(categoryId: string) {
+    if (!business) return;
     const previousId = categories.find((c) => c.id === categoryId)?.cloudinaryId;
-    await updateDoc(doc(db, 'categories', categoryId), {
-      imageUrl: deleteField(),
-      cloudinaryId: deleteField(),
-    });
+    await patchCategory(business.id, categoryId, { imageUrl: undefined, cloudinaryId: undefined });
     setCategories((prev) => prev.map((c) => (c.id === categoryId ? { ...c, imageUrl: undefined } : c)));
     deleteCloudinaryImage(previousId);
   }

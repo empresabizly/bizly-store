@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { collection, getDocs, limit, query, where } from 'firebase/firestore';
-import { db } from '../firebase/config';
+import { loadCategories, loadProducts } from '../data/catalog';
 import Dialog, { dialogMain, dialogOther, dialogPlain } from '../components/Dialog';
 import PublishedDialog from '../components/PublishedDialog';
 import { useAuth } from '../context/AuthContext';
 import { PLAN_FEATURES, getPlanFeatures } from '../config/plans';
 import { STUDIO_LEVEL } from '../config/studio';
 import { storePath, storeUrl } from '../config/site';
-import { Business, Category, Product } from '../types';
+import { Business } from '../types';
 import Canvas, { DEVICES, Device } from '../studio/Canvas';
 import { Glyph } from '../studio/controls';
 import PresetPanel from '../studio/PresetPanel';
@@ -57,11 +56,11 @@ function Editor({ business, refresh }: { business: Business; refresh: () => Prom
   const section = draft.studio.sections.find((s) => s.id === open);
 
   useEffect(() => {
-    getDocs(query(collection(db, 'categories'), where('businessId', '==', business.id)))
-      .then((snap) => setCategories(snap.docs.map((d) => (d.data() as Category).name)))
+    loadCategories(business.id)
+      .then((list) => setCategories(list.map((c) => c.name)))
       .catch(() => {});
-    getDocs(query(collection(db, 'products'), where('businessId', '==', business.id), limit(12)))
-      .then((snap) => setPhotos(snap.docs.map((d) => (d.data() as Product).imageUrl).filter((u): u is string => !!u)))
+    loadProducts(business.id)
+      .then((list) => setPhotos(list.map((p) => p.imageUrl).filter((u): u is string => !!u).slice(0, 12)))
       .catch(() => {});
   }, [business.id]);
 

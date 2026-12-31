@@ -1,12 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { addDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { fetchCatalog } from '../data/publicCatalog';
 import { getBusinessBySlug } from '../context/AuthContext';
 import { Business, Category, Product } from '../types';
 import { CategoryInfo } from './StoreContext';
 
 export function logEvent(data: { businessId: string; type: 'store_view' | 'product_view'; productId?: string }) {
   addDoc(collection(db, 'events'), { ...data, createdAt: Date.now() }).catch(() => {});
+}
+
+/** Directo de Firestore, si la copia guardada en Cloudflare no contesta. */
+async function readCatalog(businessId: string) {
+  const mine = where('businessId', '==', businessId);
+  const [products, categories] = await Promise.all([
+    getDocs(query(collection(db, 'products'), mine)),
+    getDocs(query(collection(db, 'categories'), mine)),
+  ]);
+  return { products: products.docs.map((d) => d.data() as Product), categories: categories.docs.map((d) => d.data() as Category) };
 }
 
 /** Carga el negocio, sus productos y categorías, y cuenta la visita. */
@@ -20,16 +31,14 @@ export function useStoreData(slug: string, isPreview: boolean, onProducts: (list
   useEffect(() => {
     async function load() {
       if (!slug) return;
-      const b = await getBusinessBySlug(slug);
+      // El id de un negocio es su enlace, así que se pueden pedir a la vez.
+      const [b, kept] = await Promise.all([getBusinessBySlug(slug), fetchCatalog(slug)]);
       if (b) {
-        const [productSnap, categorySnap] = await Promise.all([
-          getDocs(query(collection(db, 'products'), where('businessId', '==', b.id), where('available', '==', true))),
-          getDocs(query(collection(db, 'categories'), where('businessId', '==', b.id))),
-        ]);
-        const list = productSnap.docs.map((d) => d.data() as Product);
-        setProducts(list);
-        setSaved(categorySnap.docs.map((d) => d.data() as Category).sort((x, y) => x.createdAt - y.createdAt));
-        onProducts(list);
+        const { products: list, categories: named } = kept || (await readCatalog(b.id));
+        const onSale = list.filter((p) => p.available);
+        setProducts(onSale);
+        setSaved(named.sort((x, y) => x.createdAt - y.createdAt));
+        onProducts(onSale);
 
         // Una visita por sesión: recargar no cuenta otra vez ni gasta la cuota gratis.
         const seenKey = `bizly-visita-${b.id}`;
