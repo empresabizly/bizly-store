@@ -59,13 +59,19 @@ test('el dueño guarda su diseño, pero no puede regalarse un plan', async () =>
   await assertFails(updateDoc(doc(as('beto'), 'businesses/luna'), { design: {} }));
 });
 
-test('prueba gratis: una vez, máximo 14 días, solo Emprendedor', async () => {
+test('prueba: una vez, máximo 7 días, solo Básico, y no se repite borrando la tienda', async () => {
   const luna = doc(as('ana'), 'businesses/luna');
-  await assertFails(updateDoc(luna, { plan: 'negocio', planExpiresAt: Date.now() + 14 * DAY, trialUsed: true }));
-  await assertFails(updateDoc(luna, { plan: 'emprendedor', planExpiresAt: Date.now() + 60 * DAY, trialUsed: true }));
-  await assertFails(updateDoc(luna, { plan: 'emprendedor', planExpiresAt: Date.now() + 14 * DAY }));
-  await assertSucceeds(updateDoc(luna, { plan: 'emprendedor', planExpiresAt: Date.now() + 14 * DAY, trialUsed: true }));
-  await assertFails(updateDoc(luna, { plan: 'emprendedor', planExpiresAt: Date.now() + 14 * DAY + 1000, trialUsed: true }));
+  const trial = (plan, days, extra = {}) => { const t = Date.now() + days * DAY; return { plan, planExpiresAt: t, trialEndsAt: t, trialUsed: true, ...extra }; };
+  await assertFails(updateDoc(luna, trial('negocio', 7)));
+  await assertFails(updateDoc(luna, trial('emprendedor', 7)));
+  await assertFails(updateDoc(luna, trial('basico', 14)));
+  await assertFails(updateDoc(luna, trial('basico', 7, { trialEndsAt: 1 })));
+  await assertFails(updateDoc(luna, trial('basico', 7, { trialUsed: false })));
+  await assertSucceeds(updateDoc(luna, trial('basico', 7)));
+  await assertFails(updateDoc(luna, trial('basico', 7)));
+  await assertFails(updateDoc(luna, { trialEndsAt: 1 }));
+  await assertFails(deleteDoc(luna));
+  await assertFails(setDoc(doc(as('caro'), 'businesses/nube'), shop('nube', 'caro', { trialEndsAt: 1 })));
 });
 
 const redeem = (db, shopId, days = 15) => {

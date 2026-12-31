@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { PLAN_FEATURES, getEffectivePlan } from '../config/plans';
+import { getPlanFeatures } from '../config/plans';
 import { storePath, storeUrl, withoutProtocol } from '../config/site';
 
 export type PanelTab =
@@ -73,7 +73,7 @@ export default function PanelLayout({ active, children }: { active: PanelTab; ch
       )}
       <span className="min-w-0">
         <span className="block font-heading font-semibold text-[15px] leading-tight truncate">{business.name}</span>
-        <span className="block text-xs text-white/60">Plan {PLAN_FEATURES[getEffectivePlan(business)].label}</span>
+        <span className="block text-xs text-white/60">Plan {getPlanFeatures(business).label}</span>
       </span>
     </span>
   );

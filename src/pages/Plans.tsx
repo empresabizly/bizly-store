@@ -4,10 +4,10 @@ import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import PanelLayout from '../components/PanelLayout';
-import TrialButton from '../components/TrialButton';
+import TrialOffer from '../components/TrialOffer';
 import CustomDesignCard from '../components/CustomDesignCard';
 import { Business, PaymentRequest } from '../types';
-import { PAID_PLANS, PLAN_FEATURES, canStartTrial, getEffectivePlan } from '../config/plans';
+import { PAID_PLANS, PLAN_FEATURES, getEffectivePlan, isTrial } from '../config/plans';
 import PlanList from '../components/PlanList';
 import { usePaymentConfig } from '../utils/paymentConfig';
 import { PaymentStatus, checkPayment, onlinePaymentReady, startPayment } from '../utils/onlinePayment';
@@ -151,6 +151,7 @@ export default function Plans() {
           <h2 className="font-heading text-2xl font-bold">Elige tu plan</h2>
           <p className="text-sm text-black/60 mt-1">
             Hoy tienes el plan {PLAN_FEATURES[current].label}
+            {isTrial(business) && ' de prueba'}
             {business.planExpiresAt && business.planExpiresAt > Date.now()
               ? `, hasta el ${new Date(business.planExpiresAt).toLocaleDateString('es-MX')}`
               : ''}
@@ -182,19 +183,7 @@ export default function Plans() {
           </p>
         )}
 
-        {canStartTrial(business) && (
-          <div className="bg-white rounded-xl border border-black/10 p-6 sm:flex items-center justify-between gap-6">
-            <div className="mb-4 sm:mb-0">
-              <p className="font-heading font-semibold">Prueba el plan Emprendedor</p>
-              <p className="text-sm text-black/60 mt-1">
-                Sin tarjeta. Al terminar, tu tienda sigue funcionando en el plan Gratis.
-              </p>
-            </div>
-            <div className="shrink-0 sm:w-56">
-              <TrialButton />
-            </div>
-          </div>
-        )}
+        <TrialOffer />
 
         <div className="grid md:grid-cols-3 gap-4">
           {PAID_PLANS.map((p) => {
@@ -223,7 +212,7 @@ export default function Plans() {
                     selected ? 'bg-bizly-green text-white' : 'bg-bizly-dark text-white'
                   }`}
                 >
-                  {current === p ? 'Renovar' : 'Elegir'}
+                  {current === p ? (isTrial(business) ? `Quedarme con ${f.label}` : 'Renovar') : 'Elegir'}
                 </button>
               </div>
             );
@@ -278,7 +267,7 @@ export default function Plans() {
               <p className="text-sm bg-black/[0.03] rounded-lg p-4 mt-4">
                 {config.whatsapp
                   ? 'Escríbenos por WhatsApp y te pasamos los datos para pagar.'
-                  : 'Los pagos se abren muy pronto. Mientras tanto puedes usar tu prueba gratis.'}
+                  : 'Los pagos se abren muy pronto. Mientras tanto tu tienda sigue activa.'}
               </p>
             ) : (
               <div className="mt-5 space-y-4">

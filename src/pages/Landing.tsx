@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { PRESETS } from '../config/recipes';
-import { PLAN_FEATURES, PLAN_ORDER, TRIAL_DAYS } from '../config/plans';
+import { PLAN_FEATURES, PLAN_ORDER, TRIAL_DAYS, TRIAL_PLAN, TRIAL_PRODUCTS } from '../config/plans';
 import PlanList from '../components/PlanList';
 
 const STEPS = [
@@ -139,9 +139,27 @@ export default function Landing() {
               );
             })}
           </div>
-          <p className="text-center text-sm text-black/60 mt-8">
-            Todas las tiendas pueden probar el plan Emprendedor {TRIAL_DAYS} días gratis, sin tarjeta.
-          </p>
+        </div>
+      </section>
+
+      {/* Cierre */}
+      <section className="bg-bizly-green text-white">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 py-10 lg:py-14 lg:flex items-center justify-between gap-16">
+          <div className="max-w-xl">
+            <h2 className="font-heading text-3xl lg:text-4xl font-bold leading-tight tracking-tight">
+              Empieza gratis. Paga cuando vendas más.
+            </h2>
+            <p className="mt-3 leading-relaxed">
+              Sube tus primeros {TRIAL_PRODUCTS} productos y desbloquea {TRIAL_DAYS} días del diseño {PLAN_FEATURES[TRIAL_PLAN].label}. Si te
+              gusta, sigues por ${PLAN_FEATURES[TRIAL_PLAN].monthlyPrice} al mes. Si no, tu tienda se queda abierta en el plan Gratis.
+            </p>
+          </div>
+          <div className="mt-6 lg:mt-0 shrink-0 text-center">
+            <Link to="/registro" className="block px-9 py-3.5 rounded-full bg-white text-bizly-ink font-semibold hover:opacity-90 transition">
+              Crear mi tienda gratis
+            </Link>
+            <p className="mt-3 text-sm">Sin tarjeta y sin cobros automáticos</p>
+          </div>
         </div>
       </section>
 

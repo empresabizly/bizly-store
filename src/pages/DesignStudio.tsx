@@ -7,9 +7,9 @@ import PanelLayout from '../components/PanelLayout';
 import ImageUploader from '../components/ImageUploader';
 import CoverUploader from '../components/CoverUploader';
 import PublishedDialog from '../components/PublishedDialog';
-import TrialButton from '../components/TrialButton';
+import TrialOffer from '../components/TrialOffer';
 import { StoreDesign } from '../types';
-import { PLAN_FEATURES, canStartTrial, getPlanFeatures } from '../config/plans';
+import { PLAN_FEATURES, getPlanFeatures } from '../config/plans';
 import {
   BACKGROUNDS,
   BUTTONS,
@@ -605,7 +605,7 @@ export default function DesignStudio() {
               Cuesta ${neededPlan.monthlyPrice} MXN al mes. Lo que llevas hecho no se pierde mientras sigas en esta página.
             </p>
             <div className="mt-5 space-y-2">
-              {needed <= 2 && canStartTrial(business) && <TrialButton onStarted={() => setAskUpgrade(false)} />}
+              {needed <= 1 && <TrialOffer onStarted={() => setAskUpgrade(false)} className="sm:block mb-3 [&>div]:sm:mt-4 [&>div]:sm:w-auto" />}
               <Link
                 to="/dashboard/plan"
                 target="_blank"

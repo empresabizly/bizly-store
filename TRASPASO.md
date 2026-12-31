@@ -30,7 +30,8 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
 - Productos: Gratis 10, Básico 60, Emprendedor 200, Negocio 500. Fotos por producto: 2, 5, 6 y 8. Ninguno es ilimitado porque
   todo corre en servidores gratis. Las fotos se achican en el teléfono antes de subirse (`src/cloudinary/shrink.ts`).
 - Los límites están activos (`ENFORCE_PLAN_LIMITS = true`).
-- Prueba gratis de 14 días del plan Emprendedor, una vez por negocio, sin tarjeta.
+- Prueba: 7 días del diseño del plan Básico, una vez por negocio, sin tarjeta, al subir 3 productos. Conserva los topes de
+  productos y fotos de Gratis para que nadie llene los servidores y se lo quede (`isTrial` en `plans.ts`).
 - El pago es automático con Mercado Pago (ver abajo). Mientras falte alguna de sus dos claves, la página vuelve sola al
   pago manual: el cliente manda comprobante y el administrador activa. Los datos de cobro se escriben en el panel de
   administrador, nunca en el código (este repositorio es público).

@@ -21,25 +21,26 @@ service cloud.firestore {
         after.usedCount == before.usedCount + 1 &&
         !(codeId in already) &&
         request.resource.data.redeemedCodes == already.concat([codeId]) &&
-        !request.resource.data.diff(biz.data).affectedKeys().hasAny(['trialUsed', 'ownerId', 'customDomain', 'slug', 'id']) &&
+        !request.resource.data.diff(biz.data).affectedKeys().hasAny(['trialUsed', 'trialEndsAt', 'ownerId', 'customDomain', 'slug', 'id']) &&
         request.resource.data.plan == before.plan &&
         request.resource.data.planExpiresAt > request.time.toMillis() &&
         request.resource.data.planExpiresAt <= request.time.toMillis() + before.durationDays * 86400000 + 300000;
     }
 
-    // Prueba gratis: una sola vez por negocio, solo plan Emprendedor, máximo
-    // 14 días (más 5 minutos de tolerancia por relojes adelantados) y solo si
+    // Prueba gratis: una sola vez por negocio, solo plan Básico, máximo
+    // 7 días (más 5 minutos de tolerancia por relojes adelantados) y solo si
     // hoy no tiene otro plan vigente.
     function validTrial(biz) {
       let next = request.resource.data;
       return biz.data.get('trialUsed', false) == false &&
         next.trialUsed == true &&
-        next.plan == 'emprendedor' &&
+        next.plan == 'basico' &&
+        next.trialEndsAt == next.planExpiresAt &&
         next.planExpiresAt > request.time.toMillis() &&
-        next.planExpiresAt <= request.time.toMillis() + 14 * 86400000 + 300000 &&
+        next.planExpiresAt <= request.time.toMillis() + 7 * 86400000 + 300000 &&
         (biz.data.plan == 'gratis' ||
           biz.data.get('planExpiresAt', request.time.toMillis() + 1) < request.time.toMillis()) &&
-        next.diff(biz.data).affectedKeys().hasOnly(['plan', 'planExpiresAt', 'trialUsed']);
+        next.diff(biz.data).affectedKeys().hasOnly(['plan', 'planExpiresAt', 'trialEndsAt', 'trialUsed']);
     }
 
     function ownsBusiness(businessId) {
@@ -50,7 +51,7 @@ service cloud.firestore {
     // Cualquiera puede LEER negocios y productos (para la tienda pública).
     // Solo el dueño autenticado puede crear/editar/borrar su propio negocio.
     // Los campos del plan (plan, planExpiresAt, redeemedCodes, lastRedeemedCode,
-    // trialUsed, customDomain) y el enlace NO los puede cambiar el dueño por su cuenta: solo un
+    // trialUsed, trialEndsAt, customDomain) y el enlace NO los puede cambiar el dueño por su cuenta: solo un
     // administrador, un canje válido de un código, o su única prueba gratis.
     match /businesses/{businessId} {
       allow read: if true;
@@ -60,6 +61,7 @@ service cloud.firestore {
         !('planExpiresAt' in request.resource.data) &&
         !('redeemedCodes' in request.resource.data) &&
         !('trialUsed' in request.resource.data) &&
+        !('trialEndsAt' in request.resource.data) &&
         !('customDomain' in request.resource.data) &&
         request.resource.data.id == businessId &&
         request.resource.data.slug == businessId &&
@@ -68,12 +70,14 @@ service cloud.firestore {
         !(businessId in ['login', 'registro', 'onboarding', 'dashboard', 'tienda', 'producto', 'privacidad',
           'terminos', 'devoluciones', 'admin', 'api', 'assets', 'www', 'app', 'ayuda', 'soporte', 'planes',
           'precios', 'blog', 'bizly', 'bizly-store']);
-      allow delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      // El dueño no borra su negocio (lo pide por correo): así nadie lo borra y lo
+      // vuelve a crear para repetir la prueba.
+      allow delete: if isAdmin();
       allow update: if request.auth != null && (
         isAdmin() ||
         (request.auth.uid == resource.data.ownerId && (
           !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(['plan', 'planExpiresAt', 'redeemedCodes', 'lastRedeemedCode', 'trialUsed', 'ownerId', 'customDomain', 'slug', 'id']) ||
+            .hasAny(['plan', 'planExpiresAt', 'redeemedCodes', 'lastRedeemedCode', 'trialUsed', 'trialEndsAt', 'ownerId', 'customDomain', 'slug', 'id']) ||
           validTrial(resource) ||
           validRedemption(resource)
         ))

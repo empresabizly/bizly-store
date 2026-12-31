@@ -30,6 +30,7 @@ export interface Business {
   planExpiresAt?: number; // si existe y ya pasó, el negocio vuelve a plan Gratis
   redeemedCodes?: string[];
   lastRedeemedCode?: string;
+  trialEndsAt?: number; // fin de la prueba; si coincide con planExpiresAt, el plan vigente es la prueba
   trialUsed?: boolean; // ya usó su prueba gratis (no la puede repetir)
   design?: StoreDesign;
   studio?: StudioConfig | null; // diseño hecho en BIZLY STUDIO (plan Negocio)

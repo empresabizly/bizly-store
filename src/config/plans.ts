@@ -3,10 +3,14 @@ import { Business } from '../types';
 // true = cada plan solo usa lo que incluye. (false lo desbloquea todo, para pruebas.)
 export const ENFORCE_PLAN_LIMITS = true;
 
-// Prueba gratis que cada negocio puede activar UNA sola vez, sin tarjeta.
-// Si cambias los días, cambia también "14" en validTrial() de firestore.rules.
-export const TRIAL_DAYS = 14;
-export const TRIAL_PLAN: Business['plan'] = 'emprendedor';
+// Prueba que cada negocio activa UNA sola vez, sin tarjeta, y solo cuando ya subió
+// sus primeros productos: quien llega ahí sí piensa vender. Presta el DISEÑO del plan;
+// los topes de productos y fotos siguen siendo los de Gratis, para que nadie llene los
+// servidores en la prueba y se lo quede gratis.
+// Si cambias los días o el plan, cambia también validTrial() de firestore.rules.
+export const TRIAL_DAYS = 7;
+export const TRIAL_PLAN: Business['plan'] = 'basico';
+export const TRIAL_PRODUCTS = 3;
 
 // Topes por plan: todo corre en servidores gratis (Cloudinary guarda las fotos y
 // Firestore cuenta cada producto que se lee), así que ninguno es ilimitado.
@@ -45,7 +49,7 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     label: 'Básico',
     price: '$49 MXN/mes',
     monthlyPrice: 49,
-    tagline: 'Dale tu toque',
+    tagline: 'Más productos por menos de $2 al día',
     adds: ['Foto de portada', 'Barra de avisos', 'Forma de botones y de fotos'],
     maxProducts: 60,
     maxPhotos: 5,
@@ -106,10 +110,24 @@ export function getEffectivePlan(business: Business): Business['plan'] {
 
 export function getPlanFeatures(business: Business): PlanFeatures {
   const actual = PLAN_FEATURES[getEffectivePlan(business)] || PLAN_FEATURES.gratis;
+  if (isTrial(business)) {
+    const { maxProducts, maxPhotos } = PLAN_FEATURES.gratis;
+    return { ...actual, label: `${actual.label} de prueba`, maxProducts, maxPhotos };
+  }
   if (!ENFORCE_PLAN_LIMITS) {
     return { ...PLAN_FEATURES.negocio, label: actual.label, price: actual.price };
   }
   return actual;
+}
+
+/** ¿El plan de hoy es la prueba? Al pagar cambia la fecha de vencimiento y deja de serlo. */
+export function isTrial(business: Business): boolean {
+  return !!business.trialEndsAt && business.trialEndsAt === business.planExpiresAt && business.trialEndsAt > Date.now();
+}
+
+/** ¿Se le acabó la prueba y no ha pagado? */
+export function trialEnded(business: Business): boolean {
+  return !!business.trialEndsAt && business.trialEndsAt === business.planExpiresAt && business.trialEndsAt <= Date.now();
 }
 
 export function canStartTrial(business: Business): boolean {

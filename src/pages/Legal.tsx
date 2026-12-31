@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { PLAN_FEATURES, TRIAL_DAYS, TRIAL_PLAN, TRIAL_PRODUCTS } from '../config/plans';
 
 export const CONTACT_EMAIL = 'contacto@bizlystudio.com';
 const UPDATED = '30 de diciembre de 2026';
@@ -124,7 +125,9 @@ export function Terms() {
           y conservas tus productos y tu diseño guardado.
         </p>
         <p>
-          La prueba gratis se puede usar una vez por negocio. Si cambia un precio, el cambio aplica en tu siguiente pago, no
+          La prueba se puede usar una vez por negocio, al subir tus primeros {TRIAL_PRODUCTS} productos: durante {TRIAL_DAYS} días
+          usas el diseño del plan {PLAN_FEATURES[TRIAL_PLAN].label}, con los límites de productos y fotos del plan Gratis. No pide
+          tarjeta ni se cobra al terminar. Si cambia un precio, el cambio aplica en tu siguiente pago, no
           en el tiempo que ya pagaste.
         </p>
       </Block>
@@ -154,7 +157,7 @@ export function Refunds() {
     <LegalPage title="Devoluciones">
       <Block title="Si pagaste un plan de Bizly Store">
         <p>
-          Prueba antes de pagar: la prueba gratis no pide tarjeta. Si pagaste dos veces, pagaste de más o tu plan no se activó,
+          Puedes usar el plan Gratis y la prueba antes de pagar; ninguno pide tarjeta. Si pagaste dos veces, pagaste de más o tu plan no se activó,
           te devolvemos ese dinero.
         </p>
         <p>
