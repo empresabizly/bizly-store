@@ -11,12 +11,12 @@ import { deleteCloudinaryImage } from '../cloudinary/deleteImage';
 import { getPlanFeatures } from '../config/plans';
 import QuickCouponForm from '../components/QuickCouponForm';
 
-const MAX_EXTRA_IMAGES = 4;
-
 export default function ProductForm() {
   const { business } = useAuth();
   const navigate = useNavigate();
   const { productId } = useParams();
+  // La principal se sube aparte.
+  const maxExtra = business ? getPlanFeatures(business).maxPhotos - 1 : 0;
   const isEditing = productId && productId !== 'nuevo';
 
   const [name, setName] = useState('');
@@ -140,13 +140,11 @@ export default function ProductForm() {
     try {
       if (!isEditing) {
         const max = getPlanFeatures(business).maxProducts;
-        if (max !== Infinity) {
-          const count = await getCountFromServer(query(collection(db, 'products'), where('businessId', '==', business.id)));
-          if (count.data().count >= max) {
-            setError(`Llegaste al límite de ${max} productos de tu plan. Sube de plan para agregar más.`);
-            setLoading(false);
-            return;
-          }
+        const count = await getCountFromServer(query(collection(db, 'products'), where('businessId', '==', business.id)));
+        if (count.data().count >= max) {
+          setError(`Llegaste al límite de ${max} productos de tu plan. Sube de plan para agregar más.`);
+          setLoading(false);
+          return;
         }
       }
       await setDoc(doc(db, 'products', id), product);
@@ -318,7 +316,7 @@ export default function ProductForm() {
 
           {imageUrl && (
             <div>
-              <p className="text-sm font-medium mb-2">Más fotos (hasta {MAX_EXTRA_IMAGES})</p>
+              <p className="text-sm font-medium mb-2">Más fotos (hasta {maxExtra})</p>
               {images.length > 0 && (
                 <div className="grid grid-cols-4 gap-2 mb-3">
                   {images.map((img) => (
@@ -339,7 +337,7 @@ export default function ProductForm() {
                   ))}
                 </div>
               )}
-              {images.length < MAX_EXTRA_IMAGES && (
+              {images.length < maxExtra && (
                 <ImageUploader
                   key={images.length}
                   kind="products"

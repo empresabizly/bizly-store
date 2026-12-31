@@ -27,6 +27,8 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
 - `pruebas/`: pruebas de las reglas; corren solas en GitHub con cada cambio.
 
 ## Cómo funcionan los planes
+- Productos: Gratis 10, Básico 30, Emprendedor 80, Negocio 200. Fotos por producto: 2, 3, 5 y 5. Ninguno es ilimitado porque
+  todo corre en servidores gratis. Las fotos se achican en el teléfono antes de subirse (`src/cloudinary/shrink.ts`).
 - Los límites están activos (`ENFORCE_PLAN_LIMITS = true`).
 - Prueba gratis de 14 días del plan Emprendedor, una vez por negocio, sin tarjeta.
 - El pago es automático con Mercado Pago (ver abajo). Mientras falte alguna de sus dos claves, la página vuelve sola al

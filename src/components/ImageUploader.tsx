@@ -131,7 +131,7 @@ export default function ImageUploader({
 
         {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
 
-        <p className="text-xs text-black/30 mt-2">JPG, PNG o WEBP · máximo 5 MB</p>
+        <p className="text-xs text-black/30 mt-2">JPG, PNG o WEBP · máximo 20 MB</p>
       </div>
     </div>
   );

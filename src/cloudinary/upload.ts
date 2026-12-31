@@ -4,6 +4,7 @@ import {
   ALLOWED_IMAGE_TYPES,
   MAX_IMAGE_SIZE_BYTES,
 } from './config';
+import { shrinkImage } from './shrink';
 
 export interface CloudinaryUploadResult {
   url: string; // secure_url
@@ -25,7 +26,7 @@ export function validateImageFile(file: File): ValidationResult {
     return { valid: false, error: 'Formato no permitido. Usa JPG, PNG o WEBP.' };
   }
   if (file.size > MAX_IMAGE_SIZE_BYTES) {
-    return { valid: false, error: 'La imagen pesa más de 5 MB. Elige una más ligera.' };
+    return { valid: false, error: 'La imagen pesa más de 20 MB. Elige una más ligera.' };
   }
   if (file.size === 0) {
     return { valid: false, error: 'El archivo parece estar dañado o vacío.' };
@@ -61,15 +62,16 @@ export function validateImageLoads(file: File): Promise<ValidationResult> {
  * donde {tipo} es 'logos' o 'products', para mantener las imágenes
  * de cada negocio organizadas y separadas de las de otros usuarios.
  */
-export function uploadToCloudinary(
+export async function uploadToCloudinary(
   file: File,
   userId: string,
   kind: 'logos' | 'products' | 'covers' | 'categories',
   onProgress?: (percent: number) => void
 ): Promise<CloudinaryUploadResult> {
+  const photo = await shrinkImage(file, kind === 'logos' ? 800 : undefined);
   return new Promise((resolve, reject) => {
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', photo);
     formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
     formData.append('folder', `bizly/users/${userId}/${kind}`);
 

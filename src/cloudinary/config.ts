@@ -15,4 +15,5 @@ export const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINA
 // del servidor si configuras el preset correctamente, pero validar aquí primero
 // da una respuesta instantánea al usuario sin gastar su cuota de subida).
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+// Las fotos de celular pesan mucho: se aceptan y se achican antes de subir (ver shrink.ts).
+export const MAX_IMAGE_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB

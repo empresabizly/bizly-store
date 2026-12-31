@@ -8,6 +8,9 @@ export const ENFORCE_PLAN_LIMITS = true;
 export const TRIAL_DAYS = 14;
 export const TRIAL_PLAN: Business['plan'] = 'emprendedor';
 
+// Topes por plan: todo corre en servidores gratis (Cloudinary guarda las fotos y
+// Firestore cobra una lectura por producto en cada visita), así que ninguno es ilimitado.
+// Si se bajan, las tiendas que ya pasaron el tope conservan lo suyo; solo no pueden agregar más.
 export interface PlanFeatures {
   label: string;
   price: string;
@@ -15,6 +18,7 @@ export interface PlanFeatures {
   tagline: string;
   bullets: string[]; // lo que se le promete al cliente: solo cosas que ya funcionan
   maxProducts: number;
+  maxPhotos: number; // fotos por producto, contando la principal
   removeBranding: boolean; // quita "Creado con Bizly Store" de la tienda pública
   customCover: boolean; // subir imagen de portada
   advancedStats: boolean; // estadísticas de visitas/ventas
@@ -28,8 +32,9 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     price: '$0 MXN',
     monthlyPrice: 0,
     tagline: 'Para empezar a vender hoy',
-    bullets: ['Hasta 10 productos', 'Enlace propio y código QR', 'Tienda con carrito y pedidos por WhatsApp', 'Color de tu marca y 4 plantillas según tu giro', 'Cupones de descuento'],
+    bullets: ['Hasta 10 productos', '2 fotos por producto', 'Enlace propio y código QR', 'Tienda con carrito y pedidos por WhatsApp', 'Color de tu marca y 4 plantillas según tu giro', 'Cupones de descuento'],
     maxProducts: 10,
+    maxPhotos: 2,
     removeBranding: false,
     customCover: false,
     advancedStats: false,
@@ -41,8 +46,9 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     price: '$49 MXN/mes',
     monthlyPrice: 49,
     tagline: 'Dale tu toque',
-    bullets: ['Hasta 50 productos', 'Foto de portada', 'Barra de avisos', 'Forma de botones y de fotos'],
-    maxProducts: 50,
+    bullets: ['Hasta 30 productos', '3 fotos por producto', 'Foto de portada', 'Barra de avisos', 'Forma de botones y de fotos'],
+    maxProducts: 30,
+    maxPhotos: 3,
     removeBranding: false,
     customCover: true,
     advancedStats: false,
@@ -55,14 +61,16 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     monthlyPrice: 129,
     tagline: 'Tu tienda con diseño de marca',
     bullets: [
-      'Productos ilimitados',
+      'Hasta 80 productos',
+      '5 fotos por producto',
       '8 estilos completos listos para usar',
       'Tipografías, fondos y encabezados',
       'Banner de promoción',
       'Estadísticas de visitas y ventas',
       'Sin la marca Bizly',
     ],
-    maxProducts: Infinity,
+    maxProducts: 80,
+    maxPhotos: 5,
     removeBranding: true,
     customCover: true,
     advancedStats: true,
@@ -76,13 +84,15 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
     tagline: 'Diseña una tienda que solo sea tuya',
     bullets: [
       'Todo lo del plan Emprendedor',
+      'Hasta 200 productos',
       'BIZLY STUDIO: editor visual de tu tienda',
       '8 diseños premium con estructura distinta',
       'Agrega, mueve y cambia cada sección',
       'Tu propio dominio (se compra aparte)',
       'Galería de fotos y preguntas frecuentes',
     ],
-    maxProducts: Infinity,
+    maxProducts: 200,
+    maxPhotos: 5,
     removeBranding: true,
     customCover: true,
     advancedStats: true,

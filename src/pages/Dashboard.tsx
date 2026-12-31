@@ -71,7 +71,7 @@ export default function Dashboard() {
           <div>
             <h2 className="font-heading text-2xl font-bold">Productos</h2>
             <p className="text-xs text-black/60">
-              {products.length} / {planFeatures.maxProducts === Infinity ? 'ilimitados' : `${planFeatures.maxProducts} (plan ${planFeatures.label})`}
+              {products.length} / {planFeatures.maxProducts} (plan {planFeatures.label})
             </p>
           </div>
           <Link
