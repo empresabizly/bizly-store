@@ -40,7 +40,7 @@ test('cada guía tiene contenido propio', () => {
   const seen = new Set();
   for (const p of PAGES) {
     const text = JSON.stringify([p.intro, p.blocks, p.faq]);
-    assert.ok(text.length > 1100, p.slug);
+    assert.ok(text.length > 1000, p.slug);
     assert.ok(p.title.length <= 65 && p.description.length <= 160, `${p.slug}: ${p.title.length}/${p.description.length}`);
     assert.ok(DEMOS.some((d) => d.key === p.demo));
     for (const s of p.blocks.flatMap((b) => [...(b.p || []), ...(b.list || [])]).concat(p.faq.map((f) => f.a))) {

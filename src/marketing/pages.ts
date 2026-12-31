@@ -113,6 +113,10 @@ export const PAGES: GuidePage[] = [
         h: 'Dónde ponerlo',
         list: ['En la descripción de tu WhatsApp Business.', 'Como respuesta rápida para cuando preguntan precios.', 'En un código QR sobre tu mostrador o en tus bolsas.'],
       },
+      {
+        h: 'Un enlace para todo y uno para cada producto',
+        p: ['Si alguien pregunta por algo en particular, abre ese producto en tu tienda y manda esa dirección. En el chat aparece con su foto, su nombre y su precio, y desde ahí puede ver el resto del catálogo.'],
+      },
     ],
     faq: [
       { q: '¿Necesito WhatsApp Business?', a: 'No, funciona con cualquier número de WhatsApp.' },
@@ -185,7 +189,7 @@ export const PAGES: GuidePage[] = [
       },
     ],
     faq: [
-      { q: '¿Puedo vender ropa de segunda mano?', a: 'Sí. Pon 1 en existencias y se marca agotada sola al venderse la pieza, cuando actualices tu inventario.' },
+      { q: '¿Puedo vender ropa de segunda mano?', a: 'Sí. Pon 1 en existencias y, cuando la entregues, márcala como agotada con un toque.' },
       { q: '¿Cuántas fotos por prenda puedo subir?', a: 'Dos en el plan Gratis, 5 en el Básico y hasta 8 en el plan Negocio.' },
     ],
   },

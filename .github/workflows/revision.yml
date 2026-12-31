@@ -11,7 +11,14 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npm install --no-audit --no-fund
-      - run: npm run build
+      - name: Compilar
+        run: |
+          if ! npm run build > /tmp/compila.txt 2>&1; then
+            cat /tmp/compila.txt
+            echo "::error::$(grep -iE "error" -A3 /tmp/compila.txt | tr '\\n' ' ' | cut -c1-3000)"
+            exit 1
+          fi
+          tail -n 25 /tmp/compila.txt
       # Lo mismo que hace Cloudflare al publicar: empaquetar la carpeta functions/.
       - name: Funciones de Cloudflare
         run: |
@@ -31,4 +38,12 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm install --no-audit --no-fund
       - run: npm install --no-save --no-audit --no-fund @firebase/rules-unit-testing@3 firebase-tools@13
-      - run: npx firebase emulators:exec --only firestore --project demo-bizly "node --test pruebas/"
+      # Los nombres de lo que falla quedan a la vista en el resumen, sin abrir el registro.
+      - name: Pruebas
+        run: |
+          if ! npx firebase emulators:exec --only firestore --project demo-bizly "node --test --test-reporter=tap pruebas/" > /tmp/pruebas.txt 2>&1; then
+            cat /tmp/pruebas.txt
+            echo "::error::$(grep -E "^ *not ok|^ *error:|pruebas/.*mjs:[0-9]+" /tmp/pruebas.txt | tr '\n' ' ' | cut -c1-3000)"
+            exit 1
+          fi
+          grep -E "^# (tests|pass|fail)" /tmp/pruebas.txt
