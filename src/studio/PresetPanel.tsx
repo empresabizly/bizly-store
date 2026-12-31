@@ -1,10 +1,9 @@
 import { useEffect } from 'react';
 import { fontFamily, loadFonts } from '../config/fonts';
 import { PRESETS, applyPreset } from '../config/recipes';
-import { PresetThumb } from './Thumbs';
 import { StudioApi } from './useStudio';
 
-export default function PresetPanel({ api, photos, onApply }: { api: StudioApi; photos: string[]; onApply: (name: string) => void }) {
+export default function PresetPanel({ api, onApply }: { api: StudioApi; onApply: (name: string) => void }) {
   useEffect(() => loadFonts(PRESETS.map((p) => p.recipe.style.headingFont)), []);
   return (
     <div className="p-4">
@@ -24,7 +23,7 @@ export default function PresetPanel({ api, photos, onApply }: { api: StudioApi; 
               api.draft.studio.preset === p.key ? 'border-bizly-green' : 'border-black/10 hover:border-black/40'
             }`}
           >
-            <PresetThumb preset={p} accent={api.draft.primaryColor} photos={photos} />
+            <img src={`/plantillas/${p.key}.webp`} alt="" width={468} height={912} loading="lazy" className="block w-full aspect-[4/5] object-cover object-top" />
             <span className="block p-3 border-t border-black/10">
               <span className="block text-lg leading-tight" style={{ fontFamily: fontFamily(p.recipe.style.headingFont) }}>
                 {p.label}

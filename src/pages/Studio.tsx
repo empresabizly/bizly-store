@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { loadCategories, loadProducts } from '../data/catalog';
+import { loadCategories } from '../data/catalog';
 import Dialog, { dialogMain, dialogOther, dialogPlain } from '../components/Dialog';
 import PublishedDialog from '../components/PublishedDialog';
 import { useAuth } from '../context/AuthContext';
@@ -49,7 +49,6 @@ function Editor({ business, refresh }: { business: Business; refresh: () => Prom
   const [dialog, setDialog] = useState<'' | 'publicado' | 'salir' | 'plan'>('');
   const [notice, setNotice] = useState(''); // aviso corto con opción de deshacer
   const [categories, setCategories] = useState<string[]>([]);
-  const [photos, setPhotos] = useState<string[]>([]); // para las miniaturas de los diseños
 
   const allowed = getPlanFeatures(business).designLevel >= STUDIO_LEVEL;
   const active = !!business.studio?.active;
@@ -58,9 +57,6 @@ function Editor({ business, refresh }: { business: Business; refresh: () => Prom
   useEffect(() => {
     loadCategories(business.id)
       .then((list) => setCategories(list.map((c) => c.name)))
-      .catch(() => {});
-    loadProducts(business.id)
-      .then((list) => setPhotos(list.map((p) => p.imageUrl).filter((u): u is string => !!u).slice(0, 12)))
       .catch(() => {});
   }, [business.id]);
 
@@ -248,7 +244,6 @@ function Editor({ business, refresh }: { business: Business; refresh: () => Prom
             ) : tab === 'disenos' ? (
               <PresetPanel
                 api={api}
-                photos={photos}
                 onApply={(name) => {
                   setNotice(`Diseño ${name} puesto. Tus textos y fotos siguen ahí.`);
                   if (page !== '/') goTo('/');

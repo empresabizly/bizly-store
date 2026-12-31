@@ -5,6 +5,7 @@
   ],
   "exclude": [
     "/assets/*",
+    "/plantillas/*",
     "/dashboard/*",
     "/login",
     "/registro",

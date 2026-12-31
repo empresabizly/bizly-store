@@ -30,7 +30,6 @@ import {
 import { fontFamily, loadFonts } from '../config/fonts';
 import { ENGINE_RECIPES } from '../config/recipes';
 import { ALL_ENGINES, EngineKey, SECTION_DEFS, THEMES, ThemeKey, getSectionOrder, getStoreEngine } from '../config/storeTemplates';
-import { SectionThumb } from '../studio/Thumbs';
 import { storePath } from '../config/site';
 import { extractDominantColor } from '../utils/extractDominantColor';
 import { fingerprint } from '../utils/fingerprint';
@@ -314,7 +313,7 @@ export default function DesignStudio() {
                   onClick={() => patch({ templateEngine: e.key })}
                   className={optionClass(draft.templateEngine === e.key)}
                 >
-                  <SectionThumb type="portada" layout={ENGINE_RECIPES[e.key].sections[0].layout} accent={draft.primaryColor} />
+                  <img src={`/plantillas/${e.key}.webp`} alt="" width={468} height={912} loading="lazy" className="block w-full aspect-[4/5] object-cover object-top rounded-md" />
                   <span className="block text-sm font-semibold mt-2.5">{e.engineName}</span>
                   <span className="block text-xs text-black/60 mt-0.5">{e.hint}</span>
                 </button>
