@@ -6,10 +6,20 @@ export const CONTACT_EMAIL = 'contacto@bizlystudio.com';
 const UPDATED = '30 de diciembre de 2026';
 
 /** Regresa a donde estaba la persona. Solo va a la portada si llegó directo a esta página. */
-function BackButton() {
+function useBack() {
   const navigate = useNavigate();
+  const { pathname, search, state } = useLocation();
+  return () => {
+    if (window.history.state?.idx > 0) navigate(-1);
+    else if (state?.legal) navigate(pathname + search, { replace: true, state: null }); // abierto encima: solo se cierra
+    else navigate('/');
+  };
+}
+
+function BackButton() {
+  const back = useBack();
   return (
-    <button type="button" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))} className="min-h-[44px] -ml-2 px-2 text-base text-bizly-green font-semibold">
+    <button type="button" onClick={back} className="min-h-[44px] -ml-2 px-2 text-base text-bizly-green font-semibold">
       ← Volver
     </button>
   );
@@ -52,7 +62,7 @@ type Sheet = keyof typeof SHEETS;
 export function LegalLink({ page, children }: { page: Sheet; children: ReactNode }) {
   const { pathname, search } = useLocation();
   return (
-    <Link to={pathname + search} state={{ legal: page }} className="underline">
+    <Link to={pathname + search} replace={false} /* misma dirección: sin esto el enrutador no agrega el paso */ state={{ legal: page }} className="underline">
       {children}
     </Link>
   );
@@ -62,13 +72,13 @@ export function LegalLink({ page, children }: { page: Sheet; children: ReactNode
 export function LegalSheet() {
   const page = (useLocation().state as { legal?: Sheet } | null)?.legal;
   const box = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
+  const back = useBack();
   useEffect(() => {
     if (!page) return;
     const before = document.activeElement as HTMLElement | null;
     box.current?.focus();
     document.body.style.overflow = 'hidden';
-    const close = (e: KeyboardEvent) => e.key === 'Escape' && navigate(-1);
+    const close = (e: KeyboardEvent) => e.key === 'Escape' && back();
     window.addEventListener('keydown', close);
     return () => {
       document.body.style.overflow = '';
