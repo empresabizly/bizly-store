@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { PLAN_FEATURES, TRIAL_DAYS, TRIAL_PLAN, TRIAL_PRODUCTS } from '../config/plans';
+import { PLAN_FEATURES, TRIAL_DAYS, TRIAL_PLAN, TRIAL_PRODUCTS, YEAR_COSTS_MONTHS } from '../config/plans';
 
 export const CONTACT_EMAIL = 'contacto@bizlystudio.com';
 const UPDATED = '31 de diciembre de 2026';
@@ -178,7 +178,8 @@ export function Terms() {
       </Block>
       <Block title="Planes y pagos">
         <p>
-          Hay un plan gratis y planes de pago mensuales con los precios que se muestran en el sitio. Se pagan en
+          Hay un plan gratis y planes de pago con los precios que se muestran en el sitio. Puedes pagar uno, tres o seis meses, o un año
+          completo, que cuesta lo mismo que {YEAR_COSTS_MONTHS} meses. Cada mes pagado son 30 días y el año, 365. Se pagan en
           línea con Mercado Pago y el plan se activa solo al acreditarse el pago. Los planes no se renuevan solos: al vencer, tu tienda pasa al plan Gratis
           y conservas tus productos y tu diseño guardado.
         </p>

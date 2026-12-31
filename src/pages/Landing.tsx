@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PLAN_FEATURES, PLAN_ORDER, TRIAL_DAYS, TRIAL_PLAN, TRIAL_PRODUCTS, planIncludes } from '../config/plans';
+import { PLAN_FEATURES, PLAN_ORDER, TRIAL_DAYS, TRIAL_PLAN, TRIAL_PRODUCTS, YEAR_COSTS_MONTHS, planIncludes, planPrice, yearSaving } from '../config/plans';
 import { PRESETS } from '../config/recipes';
 import { DEMOS } from '../demos/data';
 import { track } from '../growth/metrics';
@@ -251,7 +251,7 @@ function Pricing() {
     <section id="planes" className="py-14 lg:py-24 scroll-mt-0 bg-[#F3F5EE]">
       <div className={WRAP}>
         <h2 className={H2}>Empieza en $0. Sube cuando te quede chica.</h2>
-        <p className="mt-4 text-lg text-black/70 max-w-xl">Pagas por mes, cuando tú quieras. Nada se renueva ni se cobra solo.</p>
+        <p className="mt-4 text-lg text-black/70 max-w-xl">Paga por mes, o el año completo por lo que cuestan {YEAR_COSTS_MONTHS} meses. Nada se renueva ni se cobra solo.</p>
         <div className="mt-9 lg:mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-px bg-black/15 border border-black/15 rounded-xl overflow-hidden">
           {PLAN_ORDER.map((key) => {
             const p = PLAN_FEATURES[key];
@@ -264,6 +264,11 @@ function Pricing() {
                 <p className="mt-3 font-heading font-bold text-[2.6rem] leading-none tracking-tight">
                   ${p.monthlyPrice} <span className="text-base font-medium tracking-normal">MXN{p.monthlyPrice ? ' al mes' : ''}</span>
                 </p>
+                {!free && (
+                  <p className="mt-2 text-[15px] leading-snug">
+                    o ${planPrice(key, 12).toLocaleString('es-MX')} al año: <strong className="text-bizly-green">ahorras ${yearSaving(key)}</strong>
+                  </p>
+                )}
                 <ul className="mt-5 space-y-2 text-[15px] flex-1">
                   {from && <li className="font-semibold">Todo lo de {from}, y además:</li>}
                   {[...limits, ...adds].map((t) => (

@@ -7,7 +7,7 @@ import PanelLayout from '../components/PanelLayout';
 import TrialOffer from '../components/TrialOffer';
 import CustomDesignCard from '../components/CustomDesignCard';
 import { Business } from '../types';
-import { PAID_PLANS, PLAN_FEATURES, getEffectivePlan, isTrial } from '../config/plans';
+import { PAID_PLANS, PLAN_FEATURES, getEffectivePlan, isTrial, planPrice, yearSaving } from '../config/plans';
 import { track } from '../growth/metrics';
 import PlanList from '../components/PlanList';
 import { LegalLink, LegalSheet } from './Legal';
@@ -121,7 +121,7 @@ export default function Plans() {
   }
 
   const current = getEffectivePlan(business);
-  const amount = plan ? PLAN_FEATURES[plan].monthlyPrice * months : 0;
+  const amount = plan ? planPrice(plan, months) : 0;
   async function payOnline() {
     if (!business || !plan) return;
     setSending(true);
@@ -148,7 +148,7 @@ export default function Plans() {
             {business.planExpiresAt && business.planExpiresAt > Date.now()
               ? `, hasta el ${new Date(business.planExpiresAt).toLocaleDateString('es-MX')}`
               : ''}
-            . Pagas por mes y no se renueva solo.
+            . Nada se renueva ni se cobra solo.
           </p>
         </div>
 
@@ -199,6 +199,9 @@ export default function Plans() {
                   <span className="text-3xl font-bold">${f.monthlyPrice}</span>
                   <span className="text-sm text-black/50"> MXN al mes</span>
                 </p>
+                <p className="mt-1 text-sm">
+                  o ${planPrice(p, 12).toLocaleString('es-MX')} al año: <strong className="text-bizly-green">ahorras ${yearSaving(p)}</strong>
+                </p>
                 <div className="mt-4 mb-6 flex-1">
                   <PlanList plan={p} />
                 </div>
@@ -222,21 +225,33 @@ export default function Plans() {
         {plan && (
           <section id="pago" className="bg-white rounded-xl border border-black/10 p-6 scroll-mt-4">
             <h3 className="font-heading font-semibold">Pagar plan {PLAN_FEATURES[plan].label}</h3>
-            <div className="flex gap-2 mt-4">
-              {[1, 3, 6, 12].map((m) => (
+            <div role="radiogroup" aria-label="Cuánto tiempo" className="mt-4 grid grid-cols-3 gap-2">
+              {[1, 3, 6].map((m) => (
                 <button
                   key={m}
+                  role="radio"
+                  aria-checked={months === m}
                   onClick={() => setMonths(m)}
-                  className={`flex-1 py-2 rounded-lg border text-sm font-medium ${
-                    months === m ? 'border-bizly-green bg-bizly-green/10' : 'border-black/10'
-                  }`}
+                  className={`min-h-[48px] rounded-lg border font-medium ${months === m ? 'border-bizly-green bg-bizly-green/10' : 'border-black/20'}`}
                 >
                   {m} {m === 1 ? 'mes' : 'meses'}
                 </button>
               ))}
+              <button
+                role="radio"
+                aria-checked={months === 12}
+                onClick={() => setMonths(12)}
+                className={`col-span-3 p-4 rounded-lg border-2 text-left flex items-center justify-between gap-4 ${months === 12 ? 'border-bizly-green bg-bizly-green/10' : 'border-black/20'}`}
+              >
+                <span>
+                  <span className="block font-heading font-semibold text-lg">1 año por ${planPrice(plan, 12).toLocaleString('es-MX')}</span>
+                  <span className="block text-sm text-black/70">Sale en ${Math.round(planPrice(plan, 12) / 12)} al mes. Un solo pago, no se renueva solo.</span>
+                </span>
+                <strong className="shrink-0 bg-bizly-lime text-bizly-dark rounded-md px-3 py-1.5">Ahorras ${yearSaving(plan).toLocaleString('es-MX')}</strong>
+              </button>
             </div>
             <p className="mt-5 text-sm text-black/60">
-              Total: <strong className="text-2xl text-bizly-ink">${amount} MXN</strong>
+              Total: <strong className="text-2xl text-bizly-ink">${amount.toLocaleString('es-MX')} MXN</strong>
             </p>
 
             {current !== 'gratis' && current !== plan && (
@@ -257,7 +272,7 @@ export default function Plans() {
                   disabled={sending}
                   className="w-full py-3.5 rounded-full bg-bizly-green text-white font-semibold disabled:opacity-60"
                 >
-                  {sending ? 'Abriendo Mercado Pago...' : `Pagar $${amount} con Mercado Pago`}
+                  {sending ? 'Abriendo Mercado Pago...' : `Pagar $${amount.toLocaleString('es-MX')} con Mercado Pago`}
                 </button>
                 <p className="text-sm text-black/60 mt-2 text-center">
                   Eliges cómo pagar en la página de Mercado Pago. Tu plan se activa solo al acreditarse.

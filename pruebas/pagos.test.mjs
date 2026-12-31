@@ -129,6 +129,20 @@ test('con cuentas o dinero de prueba no se cobra ni se activa', async () => {
   assert.notEqual(db['businesses/luna'].plan, 'negocio');
 });
 
+test('pago anual: cobra 10 meses, da 365 días y la devolución los quita', async () => {
+  for (const [plan, price] of [['basico', 490], ['emprendedor', 1290], ['negocio', 2990]]) {
+    assert.equal((await post(pagar, { businessId: 'luna', plan, months: 12 })).code ?? 200, 200);
+    assert.equal(sent.items[0].unit_price, price);
+    assert.match(sent.items[0].title, /1 año/);
+  }
+  payments[1] = { ...payments[1], external_reference: 'bizly|luna|basico|12|490', transaction_amount: 490 };
+  assert.equal((await post(aviso, { type: 'payment', data: { id: '1' } })).status, 'activado');
+  near(db['businesses/luna'].planExpiresAt, Date.now() + 365 * DAY);
+  payments[1] = { ...payments[1], status: 'refunded' };
+  assert.equal((await post(aviso, { type: 'payment', data: { id: '1' } })).status, 'devuelto');
+  near(db['businesses/luna'].planExpiresAt, Date.now());
+});
+
 test('renovar suma los días que quedaban', async () => {
   Object.assign(db['businesses/luna'], { plan: 'negocio', planExpiresAt: Date.now() + 10 * DAY });
   await post(aviso, { type: 'payment', data: { id: '1' } });

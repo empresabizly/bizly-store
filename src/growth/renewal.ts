@@ -1,5 +1,5 @@
 /** Cuándo recordarle a una tienda que renueve, y con qué palabras. Solo dice lo que de verdad cambia al vencer. */
-import { PLAN_FEATURES, isTrial, trialEnded } from '../config/plans';
+import { PLAN_FEATURES, isTrial, planPrice, trialEnded, yearSaving } from '../config/plans';
 import { Business } from '../types';
 
 const DAY = 86400000;
@@ -38,7 +38,7 @@ export function renewalFor(b: Business, now = Date.now()): Renewal | null {
     level: daysLeft < URGENT_DAYS ? 'urgente' : 'aviso',
     daysLeft,
     title: `Tu plan ${plan.label} vence ${inDays(daysLeft)}`,
-    text: `Si no renuevas, tu tienda vuelve al diseño gratis y ya no podrás agregar más de ${free.maxProducts} productos. Si renuevas hoy, conservas los días que te quedan.`,
+    text: `Si no renuevas, tu tienda vuelve al diseño gratis y ya no podrás agregar más de ${free.maxProducts} productos. Si renuevas hoy, conservas los días que te quedan. Por año pagas $${planPrice(b.plan, 12).toLocaleString('es-MX')} y ahorras $${yearSaving(b.plan)}.`,
     action: 'Renovar mi plan',
   };
 }

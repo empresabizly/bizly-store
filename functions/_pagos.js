@@ -6,7 +6,7 @@
 //
 // Variables (Cloudflare Pages -> Settings -> Variables and Secrets):
 //   MP_ACCESS_TOKEN, FIREBASE_SERVICE_ACCOUNT
-import { PAID_PLANS, PLAN_FEATURES } from '../src/config/plans';
+import { PAID_PLANS, PLAN_FEATURES, paidDays, planPrice } from '../src/config/plans';
 import { commit, create, readDoc, remove, serverToken, serviceAccount, update } from './_firebase.js';
 
 const MP = 'https://api.mercadopago.com';
@@ -46,13 +46,13 @@ export async function createCheckout(env, { business, email, plan, months, origi
   // Las claves de prueba nuevas también empiezan con APP_USR: se reconocen por la cuenta.
   const seller = await mp(env, '/users/me').catch(() => null);
   if (seller?.tags?.includes('test_user')) throw new Error('MP_ACCESS_TOKEN es de una cuenta de prueba.');
-  const amount = PLAN_FEATURES[plan].monthlyPrice * months;
+  const amount = planPrice(plan, months);
   const back = `${origin}/dashboard/plan`;
   const preference = await mp(env, '/checkout/preferences', {
     items: [
       {
         id: `${plan}-${months}`,
-        title: `Bizly Store, plan ${PLAN_FEATURES[plan].label}, ${months} ${months === 1 ? 'mes' : 'meses'}`,
+        title: `Bizly Store, plan ${PLAN_FEATURES[plan].label}, ${months === 12 ? '1 año' : `${months} ${months === 1 ? 'mes' : 'meses'}`}`,
         quantity: 1,
         currency_id: 'MXN',
         unit_price: amount,
@@ -78,7 +78,7 @@ function parseReference(reference) {
 /** Nueva fecha de vencimiento: si ya tenía ese plan vigente, los días se suman. */
 export function extend(business, plan, months, now = Date.now()) {
   const current = business.planExpiresAt || 0;
-  return (business.plan === plan && current > now ? current : now) + months * 30 * DAY;
+  return (business.plan === plan && current > now ? current : now) + paidDays(months) * DAY;
 }
 
 /**
@@ -112,7 +112,7 @@ export async function settlePayment(env, paymentId) {
       // Se quita solo el tiempo que daba ese pago.
       if (business && business.data.plan === plan && business.data.planExpiresAt) {
         writes.push(
-          update(`businesses/${businessId}`, { planExpiresAt: Math.max(Date.now(), business.data.planExpiresAt - months * 30 * DAY) }, business.updateTime)
+          update(`businesses/${businessId}`, { planExpiresAt: Math.max(Date.now(), business.data.planExpiresAt - paidDays(months) * DAY) }, business.updateTime)
         );
       }
       if (await commit(writes, token)) return out('devuelto');

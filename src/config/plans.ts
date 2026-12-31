@@ -101,6 +101,23 @@ export const PLAN_FEATURES: Record<Business['plan'], PlanFeatures> = {
   },
 };
 
+// Pago anual: un año completo al precio de estos meses. Es el único descuento; lo usan
+// la página, el cobro (functions/_pagos.js) y los avisos. 12 = sin descuento.
+export const YEAR_COSTS_MONTHS = 10;
+
+/** Lo que se cobra por un plan según los meses que paga. */
+export function planPrice(plan: Business['plan'], months: number): number {
+  return PLAN_FEATURES[plan].monthlyPrice * (months === 12 ? YEAR_COSTS_MONTHS : months);
+}
+
+/** Lo que se ahorra al pagar el año, contra pagar mes por mes. */
+export function yearSaving(plan: Business['plan']): number {
+  return PLAN_FEATURES[plan].monthlyPrice * 12 - planPrice(plan, 12);
+}
+
+/** Días que da un pago: el mes es de 30 y el año, de 365. */
+export const paidDays = (months: number) => (months === 12 ? 365 : months * 30);
+
 // Plan que realmente cuenta hoy: si el plan tenía fecha de vencimiento y ya
 // pasó, vuelve a Gratis. El diseño guardado no se borra: regresa al renovar.
 export function getEffectivePlan(business: Business): Business['plan'] {
