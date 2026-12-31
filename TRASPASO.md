@@ -36,6 +36,10 @@ Cloudflare Pages (alojamiento). Costo de infraestructura: $0. No usar Blaze.
   alguna de sus dos claves, la página avisa que el pago se abre pronto y el panel de administrador dice cuál falta.
 - Al vencer un plan la tienda vuelve a Gratis; el diseño guardado no se borra y regresa al renovar.
 
+## Entrar con Google
+- `src/components/GoogleButton.tsx`, en registro e inicio de sesión. Necesita en Firebase → Authentication: el proveedor Google
+  encendido y `store.bizlystudio.com` en Dominios autorizados. Con el mismo correo entra a la misma cuenta de antes.
+
 ## Cobros con Mercado Pago
 - El cliente toca "Pagar", paga en Mercado Pago y el plan se activa solo. Con efectivo se activa al acreditarse.
 - No es cargo recurrente: se paga por mes y no se renueva solo. El precio siempre sale de `src/config/plans.ts`.

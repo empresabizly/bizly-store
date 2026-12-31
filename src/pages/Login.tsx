@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '../firebase/config';
+import GoogleButton, { OrEmail } from '../components/GoogleButton';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
@@ -25,7 +26,7 @@ export default function Login() {
       await login(email, password);
       navigate('/dashboard', { replace: true });
     } catch {
-      setError('Correo o contraseña incorrectos.');
+      setError('Correo o contraseña incorrectos. Si creaste tu cuenta con Google, entra con el botón de Google.');
     } finally {
       setLoading(false);
     }
@@ -51,7 +52,9 @@ export default function Login() {
       <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm p-8">
         <h1 className="font-heading text-xl font-bold text-center">Inicia sesión</h1>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <div className="mt-6"><GoogleButton /></div>
+        <OrEmail />
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="text-sm font-medium">Correo</label>
             <input

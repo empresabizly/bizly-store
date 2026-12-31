@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import GoogleButton, { OrEmail } from '../components/GoogleButton';
 import { findDemo } from '../demos/data';
 import { track } from '../growth/metrics';
 import { rememberStart } from '../growth/start';
@@ -28,8 +29,8 @@ export default function Register() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
-    if (password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres.');
+    if (password.length < 8) {
+      setError('La contraseña debe tener al menos 8 caracteres.');
       return;
     }
     setLoading(true);
@@ -56,7 +57,9 @@ export default function Register() {
           <p className="mt-3 text-black/70">
             {start.demo ? `Vas a empezar con ${demo.studio ? 'una plantilla parecida a la' : 'la plantilla'} de ${demo.store}. ` : ''}Gratis, sin tarjeta. Después de esto siguen 6 pasos cortos.
           </p>
-          <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+          <div className="mt-7"><GoogleButton /></div>
+          <OrEmail />
+          <form onSubmit={handleSubmit} className="space-y-5">
             <label className="block font-medium">
               Tu nombre
               <input className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" required />
@@ -73,7 +76,7 @@ export default function Register() {
                 </button>
               </div>
               <input id="clave" type={visible ? 'text' : 'password'} className={input} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" aria-describedby="clave-ayuda" required />
-              <p id="clave-ayuda" className="mt-1.5 text-sm text-black/60">Mínimo 6 caracteres.</p>
+              <p id="clave-ayuda" className="mt-1.5 text-sm text-black/60">Mínimo 8 caracteres.</p>
             </div>
             {error && <p role="alert" className="text-red-700 font-medium">{error}</p>}
             <button type="submit" disabled={loading} className="w-full min-h-[52px] rounded-lg bg-bizly-lime text-bizly-dark font-heading font-semibold text-lg disabled:opacity-60">

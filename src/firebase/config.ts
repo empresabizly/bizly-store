@@ -3,8 +3,7 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
-// TODO: reemplaza esto con la configuración de TU proyecto de Firebase.
-// La encuentras en: Firebase Console > Configuración del proyecto > Tus apps > SDK setup and configuration
+// Estos datos son públicos por diseño; lo que protege la información son las reglas de Firestore.
 const firebaseConfig = {
   apiKey: 'AIzaSyCM2z5slUjr8vyEPwASzT7pArS0unQyYvE',
   authDomain: 'bizly-store.firebaseapp.com',
@@ -17,6 +16,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
+auth.languageCode = 'es'; // correos y ventana de Google en español
 export const db = getFirestore(app);
 export const storage = getStorage(app);
 export default app;

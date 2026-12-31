@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PLAN_FEATURES, TRIAL_DAYS, TRIAL_PLAN, TRIAL_PRODUCTS } from '../config/plans';
 
 export const CONTACT_EMAIL = 'contacto@bizlystudio.com';
-const UPDATED = '30 de diciembre de 2026';
+const UPDATED = '31 de diciembre de 2026';
 
 /** Regresa a donde estaba la persona. Solo va a la portada si llegó directo a esta página. */
 function useBack() {
@@ -108,7 +108,7 @@ export function Privacy() {
       <Block title="Qué datos usamos">
         <p>
           <strong>Si tienes una tienda:</strong> tu nombre, correo, contraseña (guardada de forma cifrada por Google
-          Firebase), y lo que publicas de tu negocio: nombre, WhatsApp, ubicación, redes, fotos y productos.
+          Firebase), y lo que publicas de tu negocio: nombre, WhatsApp, ubicación, redes, fotos y productos. Si entras con Google, Google nos da tu nombre, tu correo y tu foto de perfil, nunca tu contraseña.
         </p>
         <p>
           <strong>Si compras en una tienda:</strong> tu nombre, tu teléfono si decides escribirlo, y tu pedido. Esos datos

@@ -1,9 +1,12 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import {
+  GoogleAuthProvider,
   User,
+  getAdditionalUserInfo,
   onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
 } from 'firebase/auth';
@@ -17,6 +20,8 @@ interface AuthContextType {
   loading: boolean;
   register: (email: string, password: string, name: string) => Promise<User>;
   login: (email: string, password: string) => Promise<User>;
+  /** Devuelve true si la cuenta es nueva. */
+  loginWithGoogle: () => Promise<boolean>;
   logout: () => Promise<void>;
   refreshBusiness: () => Promise<void>;
 }
@@ -64,6 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return cred.user;
   }
 
+  async function loginWithGoogle() {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' }); // que elija con cuál entrar
+    const cred = await signInWithPopup(auth, provider);
+    return !!getAdditionalUserInfo(cred)?.isNewUser;
+  }
+
   async function logout() {
     await signOut(auth);
   }
@@ -73,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, business, loading, register, login, logout, refreshBusiness }}>
+    <AuthContext.Provider value={{ user, business, loading, register, login, loginWithGoogle, logout, refreshBusiness }}>
       {children}
     </AuthContext.Provider>
   );
