@@ -1,176 +1,317 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PLAN_FEATURES, PLAN_ORDER, TRIAL_DAYS, TRIAL_PLAN, TRIAL_PRODUCTS, planIncludes } from '../config/plans';
 import { PRESETS } from '../config/recipes';
-import { PLAN_FEATURES, PLAN_ORDER, TRIAL_DAYS, TRIAL_PLAN, TRIAL_PRODUCTS } from '../config/plans';
-import PlanList from '../components/PlanList';
+import { DEMOS } from '../demos/data';
+import { track } from '../growth/metrics';
+import { FAQ } from '../marketing/pages';
+import { CreateButton, FaqList, Phone, SiteFooter, SiteHeader, StickyCreate } from '../marketing/parts';
 
-const STEPS = [
-  { title: 'Crea tu negocio', desc: 'Nombre, giro, logo y WhatsApp en un solo paso.' },
-  { title: 'Elige tu diseño', desc: 'Escoge uno listo y cámbialo viendo cómo queda.' },
-  { title: 'Comparte y vende', desc: 'Sube tus productos y manda tu enlace.' },
-];
-
-// Para qué giros se antoja cada diseño. Las capturas viven en public/plantillas.
-const GOOD_FOR: Record<string, string> = {
-  editorial: 'Decoración, moda y arte',
-  luxury: 'Perfumes, joyería y relojes',
-  modern: 'Un producto estrella',
-  minimal: 'Velas, belleza y papelería',
-  bold: 'Comida, bebidas y antojos',
-  creative: 'Plantas, regalos y manualidades',
-  magazine: 'Café, libros y marcas con historia',
-  corporate: 'Mayoreo, servicios y empresas',
-};
+const WRAP = 'max-w-6xl mx-auto px-5 sm:px-6';
+const H2 = 'font-heading font-bold tracking-tight text-[2rem] leading-[1.1] lg:text-5xl';
 
 export default function Landing() {
+  useEffect(() => {
+    track('visita');
+    document.title = 'Bizly Store: tu tienda online con pedidos por WhatsApp';
+  }, []);
+  // Llegar con /#planes desde otra página: la sección existe hasta que se dibuja.
+  useEffect(() => {
+    if (window.location.hash.length > 1) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
   return (
-    <div className="min-h-screen bg-bizly-cream">
-      {/* Hero */}
-      <header className="bg-bizly-dark text-white">
-        <nav className="max-w-6xl mx-auto flex items-center justify-between px-5 sm:px-6 py-4 lg:py-5">
-          <img src="/logo.png" alt="Bizly Store" className="h-10 w-auto" />
-          <div className="flex gap-2 sm:gap-3">
-            <Link to="/login" className="px-4 py-2 text-sm rounded-full border border-white/30 hover:bg-white/10 transition">
-              Iniciar sesión
-            </Link>
-            <Link to="/registro" className="hidden sm:block px-4 py-2 text-sm rounded-full bg-bizly-green hover:opacity-90 transition font-medium">
-              Crear mi tienda gratis
-            </Link>
+    <div className="bg-white text-bizly-ink overflow-x-clip">
+      <SiteHeader />
+      <main>
+        <Hero />
+        <OrderFlow />
+        <Examples />
+        <Studio />
+        <Pricing />
+        <section id="preguntas" className="py-14 lg:py-24 scroll-mt-4">
+          <div className={`${WRAP} grid lg:grid-cols-[1fr_1.6fr] gap-8 lg:gap-16`}>
+            <h2 className={H2}>Lo que todos preguntan</h2>
+            <FaqList items={FAQ} />
           </div>
-        </nav>
-        <div className="max-w-6xl mx-auto px-5 sm:px-6 pt-8 lg:pt-10 lg:pb-16 grid lg:grid-cols-[1fr_1.25fr] gap-9 lg:gap-14 items-center">
-          <div>
-            <h1 className="font-heading text-[2.35rem] sm:text-5xl lg:text-[3.4rem] font-bold leading-[1.08] tracking-tight">
-              Tu tienda en línea, lista para vender
-            </h1>
-            <p className="mt-4 text-white/75 text-lg leading-relaxed max-w-md">
-              Escoge un diseño, sube tus productos y recibe los pedidos en tu WhatsApp. La haces desde tu celular.
-            </p>
-            <Link
-              to="/registro"
-              className="block sm:inline-block text-center mt-6 px-8 py-3.5 rounded-full bg-bizly-green font-semibold hover:opacity-90 transition"
-            >
-              Crear mi tienda gratis
-            </Link>
-          </div>
-          <div className="relative pb-6 lg:pb-0">
-            <img
-              src="/plantillas/portada-compu.webp"
-              alt="Tienda de ejemplo vista en una computadora"
-              width={1280}
-              height={800}
-              className="w-[92%] lg:w-full h-auto rounded-lg"
-            />
-            <img
-              src="/plantillas/luxury.webp"
-              alt="Otra tienda de ejemplo vista en un celular"
-              width={468}
-              height={912}
-              className="absolute right-0 lg:-right-4 bottom-0 lg:-bottom-8 w-[27%] h-auto rounded-xl border-[3px] border-bizly-dark"
-            />
-          </div>
-        </div>
-      </header>
-
-      {/* Cómo funciona */}
-      <section className="max-w-6xl mx-auto px-5 sm:px-6 py-10 lg:py-14">
-        <h2 className="font-heading text-2xl lg:text-3xl font-semibold">Cómo funciona</h2>
-        <ol className="mt-4 lg:mt-7 grid md:grid-cols-3 md:gap-10 divide-y md:divide-y-0 divide-black/10">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="flex gap-4 py-4 md:py-0">
-              <span className="font-heading text-3xl font-bold leading-none text-bizly-green w-6 shrink-0">{i + 1}</span>
-              <div>
-                <h3 className="font-heading font-semibold leading-tight">{s.title}</h3>
-                <p className="mt-1 text-[15px] text-black/65">{s.desc}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* Plantillas */}
-      <section className="bg-bizly-dark text-white py-10 lg:py-16">
-        <div className="max-w-6xl mx-auto px-5 sm:px-6">
-          <div className="lg:flex items-end justify-between gap-16">
-            <h2 className="font-heading text-3xl lg:text-4xl font-bold tracking-tight leading-tight max-w-lg">
-              Ocho diseños que no se parecen entre sí
-            </h2>
-            <p className="mt-3 lg:mt-0 text-white/75 leading-relaxed max-w-md">
-              Con BIZLY STUDIO cambias fotos, letras, colores y el orden de cada parte, y ves cómo queda antes de publicar. Incluido en el
-              plan {PLAN_FEATURES.negocio.label}.
-            </p>
-          </div>
-          <ul className="mt-7 lg:mt-10 grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-6 lg:gap-x-6 lg:gap-y-10">
-            {PRESETS.map((p) => (
-              <li key={p.key}>
-                <img
-                  src={`/plantillas/${p.key}.webp`}
-                  alt={`Tienda de ejemplo con el diseño ${p.label}`}
-                  width={468}
-                  height={912}
-                  loading="lazy"
-                  className="w-full h-auto rounded-lg"
-                />
-                <h3 className="mt-2.5 font-heading font-semibold">{p.label}</h3>
-                <p className="text-sm text-white/70 leading-snug">{GOOD_FOR[p.key]}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-7 text-sm text-white/60">Las tiendas de las imágenes son ejemplos, no negocios reales.</p>
-        </div>
-      </section>
-
-      {/* Planes */}
-      <section className="bg-white py-10 lg:py-16">
-        <div className="max-w-6xl mx-auto px-5 sm:px-6">
-          <h2 className="font-heading text-2xl lg:text-3xl font-semibold mb-6 lg:mb-9">Planes</h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
-            {PLAN_ORDER.map((key) => {
-              const p = PLAN_FEATURES[key];
-              return (
-                <div key={key} className="border border-black/10 rounded-2xl p-5 lg:p-6">
-                  <h3 className="font-heading font-semibold">{p.label}</h3>
-                  <p className="mt-2">
-                    <span className="text-3xl font-bold">${p.monthlyPrice}</span>
-                    <span className="text-sm text-black/50">{p.monthlyPrice ? ' MXN al mes' : ' MXN'}</span>
-                  </p>
-                  <p className="mt-1 mb-5 text-sm text-black/60">{p.tagline}</p>
-                  <PlanList plan={key} />
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Cierre */}
-      <section className="bg-bizly-green text-white">
-        <div className="max-w-6xl mx-auto px-5 sm:px-6 py-10 lg:py-14 lg:flex items-center justify-between gap-16">
-          <div className="max-w-xl">
-            <h2 className="font-heading text-3xl lg:text-4xl font-bold leading-tight tracking-tight">
-              Empieza gratis. Paga cuando vendas más.
-            </h2>
-            <p className="mt-3 leading-relaxed">
-              Sube tus primeros {TRIAL_PRODUCTS} productos y desbloquea {TRIAL_DAYS} días del diseño {PLAN_FEATURES[TRIAL_PLAN].label}. Si te
-              gusta, sigues por ${PLAN_FEATURES[TRIAL_PLAN].monthlyPrice} al mes. Si no, tu tienda se queda abierta en el plan Gratis.
-            </p>
-          </div>
-          <div className="mt-6 lg:mt-0 shrink-0 text-center">
-            <Link to="/registro" className="block px-9 py-3.5 rounded-full bg-white text-bizly-ink font-semibold hover:opacity-90 transition">
-              Crear mi tienda gratis
-            </Link>
-            <p className="mt-3 text-sm">Sin tarjeta y sin cobros automáticos</p>
-          </div>
-        </div>
-      </section>
-
-      <footer className="text-center py-8 text-sm text-black/50">
-        © {new Date().getFullYear()} Bizly Store — un producto de Bizlystudio
-        <div className="flex justify-center gap-5 mt-3">
-          <Link to="/privacidad">Privacidad</Link>
-          <Link to="/terminos">Términos</Link>
-          <Link to="/devoluciones">Devoluciones</Link>
-        </div>
-      </footer>
+        </section>
+        <Close />
+      </main>
+      <SiteFooter />
+      <StickyCreate />
     </div>
+  );
+}
+
+const LEFT = ['moda1', 'comida5', 'tecno3', 'creative4', 'belleza1'];
+const RIGHT = ['comida1', 'tecno2', 'moda3', 'luxury2', 'creative1'];
+
+function Shelf({ photos, up, className }: { photos: string[]; up?: boolean; className: string }) {
+  return (
+    <div aria-hidden className={`absolute inset-y-0 overflow-hidden ${className}`}>
+      <div className={up ? 'bz-sube' : 'bz-baja'}>
+        {[...photos, ...photos].map((p, i) => (
+          <img key={i} src={`/demos/${p}.webp`} alt="" width={320} height={400} decoding="async" className="block w-full aspect-[4/5] object-cover rounded-xl mb-3 sm:mb-4" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Hero() {
+  return (
+    <section className="bg-bizly-dark text-white overflow-hidden">
+      <div className={`${WRAP} grid lg:grid-cols-[1.02fr_1fr] lg:gap-10 items-center`}>
+        <div className="pt-6 pb-9 lg:py-16" data-crear>
+          <h1 className="font-heading font-bold tracking-[-0.03em] leading-[1.02] text-[2.75rem] sm:text-6xl lg:text-[4.3rem]">
+            Tu negocio merece su propia tienda online.
+          </h1>
+          <p className="mt-5 text-lg lg:text-xl text-white/80 leading-relaxed max-w-lg">
+            Crea tu tienda, publica tus productos y recibe pedidos directamente por WhatsApp. Empieza gratis, sin complicaciones.
+          </p>
+          <div className="mt-7 flex flex-col sm:flex-row gap-3 sm:items-center sm:gap-6">
+            <CreateButton className="text-lg" />
+            <a href="#ejemplos" className="py-2 text-center font-medium underline underline-offset-[6px] decoration-white/40 hover:decoration-bizly-lime">
+              Ver tiendas de ejemplo
+            </a>
+          </div>
+          <p className="mt-5 text-[15px] text-white/65">Sin tarjeta. Sin comisión por venta.</p>
+        </div>
+        <div className="relative h-[430px] sm:h-[560px] lg:h-[680px] -mx-5 sm:mx-0">
+          <Shelf photos={LEFT} up className="left-0 w-[31%]" />
+          <Shelf photos={RIGHT} className="right-0 w-[31%]" />
+          <Phone demo="comida" moves eager alt="Recorrido por Miga Dulce, una tienda de ejemplo de postres, en un celular" className="absolute left-1/2 -translate-x-1/2 top-3 lg:top-10 w-[58%] sm:w-[280px] lg:w-[292px]" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Qué pasa con un pedido, con las pantallas de verdad y el mensaje tal como llega. */
+function OrderFlow() {
+  return (
+    <section className="bg-bizly-lime text-bizly-dark py-14 lg:py-24">
+      <div className={WRAP}>
+        <h2 className={`${H2} max-w-3xl`}>Tu cliente escoge. A ti te llega el pedido completo.</h2>
+        <ol className="mt-9 lg:mt-14 grid md:grid-cols-3 gap-10 md:gap-7 lg:gap-12">
+          <li>
+            <div className="md:h-64 flex items-end justify-center">
+              <div className="w-56 bg-white rounded-xl overflow-hidden -rotate-2">
+                <img src="/demos/comida2.webp" alt="" width={320} height={400} loading="lazy" className="w-full h-36 object-cover object-[50%_58%]" />
+                <div className="p-3.5 flex items-center justify-between gap-2">
+                  <div className="leading-tight">
+                    <p className="font-semibold">Pastel de fresas</p>
+                    <p className="text-sm text-black/60">$480</p>
+                  </div>
+                  <span aria-hidden className="w-10 h-10 rounded-full bg-[#C2456B] text-white grid place-items-center text-2xl leading-none">+</span>
+                </div>
+              </div>
+            </div>
+            <h3 className="mt-6 font-heading font-bold text-xl">Escoge sin preguntarte</h3>
+            <p className="mt-1.5 leading-relaxed">Fotos, precios, tallas y sabores a la vista. Se acabó contestar "¿precio?" todo el día.</p>
+          </li>
+          <li>
+            <div className="md:h-64 flex items-end justify-center">
+              <div className="w-72 max-w-full rounded-xl rounded-tr-none bg-white p-4 text-[14px] leading-relaxed">
+                <p>Hola, soy Mariana. Quiero hacer este pedido en Miga Dulce:</p>
+                <p className="mt-2">- Pastel de fresas (10 personas) x1: $480<br />- Caja de 3 donas x2: $190</p>
+                <p className="mt-2 font-semibold">Total: $670 MXN</p>
+                <p className="mt-2">Entrega: mañana a las 6, paso por él</p>
+              </div>
+            </div>
+            <h3 className="mt-6 font-heading font-bold text-xl">Te escribe por WhatsApp</h3>
+            <p className="mt-1.5 leading-relaxed">Un solo mensaje con todo: qué quiere, cuánto es y cómo se lo entregas.</p>
+          </li>
+          <li>
+            <div className="md:h-64 flex items-end justify-center">
+              <div className="w-72 max-w-full bg-bizly-dark text-white rounded-xl overflow-hidden rotate-1 text-[15px]">
+                <p className="px-4 py-3 border-b border-white/15 font-heading font-semibold">Pedidos</p>
+                {[['Mariana', '$670', 'Nuevo'], ['Don Beto', '$95', 'Confirmado'], ['Lucía', '$240', 'Completado']].map(([n, t, s], i) => (
+                  <p key={n} className="px-4 py-3 border-b border-white/10 last:border-0 flex items-center justify-between">
+                    <span>{n}<span className={`block text-xs ${i ? 'text-white/55' : 'text-bizly-lime'}`}>{s}</span></span>
+                    <span className="font-semibold tabular-nums">{t}</span>
+                  </p>
+                ))}
+              </div>
+            </div>
+            <h3 className="mt-6 font-heading font-bold text-xl">Cobras como siempre</h3>
+            <p className="mt-1.5 leading-relaxed">Efectivo, transferencia o tu terminal. No cobramos comisión, y cada pedido queda anotado en tu panel.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function Examples() {
+  const [key, setKey] = useState(DEMOS[0].key);
+  const demo = DEMOS.find((d) => d.key === key) || DEMOS[0];
+  const ink = demo.dark ? '#FFFFFF' : '#0B0F19';
+  return (
+    <section id="ejemplos" className="scroll-mt-0 transition-colors duration-300" style={{ backgroundColor: demo.bg, color: ink }}>
+      <div className={`${WRAP} py-14 lg:py-24`}>
+        <h2 className={`${H2} max-w-3xl`}>Descubre cómo podría verse tu tienda</h2>
+        <div role="tablist" aria-label="Giros" className="mt-7 -mx-5 px-5 sm:mx-0 sm:px-0 flex gap-6 lg:gap-9 overflow-x-auto no-scrollbar border-b" style={{ borderColor: demo.dark ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.2)' }}>
+          {DEMOS.map((d) => (
+            <button
+              key={d.key}
+              id={`giro-${d.key}`}
+              role="tab"
+              aria-selected={d.key === key}
+              aria-controls="giro"
+              onClick={() => { setKey(d.key); track('ver_ejemplo'); }}
+              className={`shrink-0 py-3.5 border-b-[3px] -mb-px text-[17px] whitespace-nowrap ${d.key === key ? 'border-current font-semibold' : 'border-transparent opacity-75 hover:opacity-100'}`}
+            >
+              {d.label}
+            </button>
+          ))}
+        </div>
+        <div id="giro" role="tabpanel" aria-labelledby={`giro-${demo.key}`} className="mt-9 lg:mt-14 grid md:grid-cols-[minmax(0,300px)_1fr] gap-9 lg:gap-16 items-center">
+          <Phone key={demo.key} demo={demo.key} moves alt={`${demo.store}, tienda de ejemplo de ${demo.label.toLowerCase()}`} className="w-[250px] sm:w-[280px] mx-auto bz-entra" />
+          <div>
+            <h3 className="font-heading font-bold text-3xl lg:text-4xl tracking-tight">{demo.store}</h3>
+            <p className="mt-2 text-lg leading-relaxed max-w-md">{demo.note}</p>
+            <ul className="mt-6 grid grid-cols-3 gap-3 max-w-md">
+              {demo.products.slice(0, 3).map((p) => (
+                <li key={p.id}>
+                  <img src={p.imageUrl} alt="" width={320} height={400} loading="lazy" className="w-full aspect-[4/5] object-cover rounded-lg" />
+                  <p className="mt-2 text-sm leading-snug">{p.name}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-7 flex flex-col sm:flex-row gap-3">
+              <CreateButton to={`/registro?diseno=${demo.key}`} tone={demo.dark ? 'lime' : 'dark'}>Quiero una tienda como esta</CreateButton>
+              <Link to={`/ejemplos/${demo.key}`} onClick={() => track('ver_ejemplo')} className="inline-flex items-center justify-center min-h-[52px] px-6 rounded-lg border-2 border-current font-heading font-semibold">
+                Entrar a la tienda
+              </Link>
+            </div>
+            <p className="mt-4 text-[15px] opacity-80 max-w-md">
+              {demo.studio
+                ? `Usa un diseño de BIZLY STUDIO, del plan ${PLAN_FEATURES.negocio.label}. Puedes empezar gratis con una plantilla parecida.`
+                : 'Usa una plantilla que viene en el plan Gratis.'}{' '}
+              Es un negocio inventado.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Studio() {
+  return (
+    <section className="bg-bizly-dark text-white py-14 lg:py-24 overflow-hidden">
+      <div className={`${WRAP} lg:flex items-end justify-between gap-16`}>
+        <h2 className={`${H2} max-w-xl`}>Y si quieres que nadie más tenga una igual, está Studio.</h2>
+        <p className="mt-4 lg:mt-0 text-lg text-white/75 leading-relaxed max-w-md">
+          Ocho diseños para partir. Mueves secciones, cambias letras, fondos y movimiento, y ves cada cambio antes de publicarlo. Incluido en el plan{' '}
+          {PLAN_FEATURES.negocio.label}.
+        </p>
+      </div>
+      <ul className="mt-9 lg:mt-12 flex gap-4 lg:gap-5 overflow-x-auto no-scrollbar snap-x px-5 sm:px-6 lg:px-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))] scroll-px-5 sm:scroll-px-6 lg:scroll-px-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))]">
+        {PRESETS.map((p) => (
+          <li key={p.key} className="snap-start shrink-0 w-[190px] lg:w-[230px]">
+            <img src={`/plantillas/${p.key}.webp`} alt={`Diseño ${p.label} de Studio`} width={468} height={912} loading="lazy" className="w-full aspect-[4/6.4] object-cover object-top rounded-lg" />
+            <p className="mt-3 font-heading font-semibold">{p.label}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Pricing() {
+  const rows = PLAN_ORDER.flatMap((key, from) => PLAN_FEATURES[key].adds.map((text) => ({ text, from })));
+  return (
+    <section id="planes" className="py-14 lg:py-24 scroll-mt-0 bg-[#F3F5EE]">
+      <div className={WRAP}>
+        <h2 className={H2}>Empieza en $0. Sube cuando te quede chica.</h2>
+        <p className="mt-4 text-lg text-black/70 max-w-xl">Pagas por mes, cuando tú quieras. Nada se renueva ni se cobra solo.</p>
+        <div className="mt-9 lg:mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-px bg-black/15 border border-black/15 rounded-xl overflow-hidden">
+          {PLAN_ORDER.map((key) => {
+            const p = PLAN_FEATURES[key];
+            const { limits, adds, from } = planIncludes(key);
+            const free = key === 'gratis';
+            return (
+              <article key={key} className={`p-6 flex flex-col ${free ? 'bg-bizly-dark text-white' : 'bg-white'}`}>
+                <h3 className="font-heading font-bold text-xl">{p.label}</h3>
+                <p className={`mt-1 min-h-[2.8em] leading-snug ${free ? 'text-white/75' : 'text-black/65'}`}>{p.tagline}</p>
+                <p className="mt-3 font-heading font-bold text-[2.6rem] leading-none tracking-tight">
+                  ${p.monthlyPrice} <span className="text-base font-medium tracking-normal">MXN{p.monthlyPrice ? ' al mes' : ''}</span>
+                </p>
+                <ul className="mt-5 space-y-2 text-[15px] flex-1">
+                  {from && <li className="font-semibold">Todo lo de {from}, y además:</li>}
+                  {[...limits, ...adds].map((t) => (
+                    <li key={t} className="flex gap-2.5">
+                      <Check className={free ? 'text-bizly-lime' : 'text-bizly-green'} />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+                <CreateButton tone={free ? 'lime' : 'line'} className="mt-6 !px-3">{free ? 'Crear mi tienda gratis' : 'Empezar gratis'}</CreateButton>
+              </article>
+            );
+          })}
+        </div>
+        <p className="mt-5 text-black/70 max-w-3xl">
+          Todas empiezan en Gratis. Al subir tus primeros {TRIAL_PRODUCTS} productos desbloqueas {TRIAL_DAYS} días del diseño{' '}
+          {PLAN_FEATURES[TRIAL_PLAN].label}, con tus {PLAN_FEATURES.gratis.maxProducts} productos, sin tarjeta.
+        </p>
+        <details className="group mt-8">
+          <summary className="inline-flex items-center gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-heading font-semibold text-lg underline underline-offset-[6px]">
+            Comparar los planes punto por punto
+          </summary>
+          <table className="mt-6 w-full text-left text-[14px] sm:text-[15px] bg-white border border-black/15">
+            <thead>
+              <tr className="border-b-2 border-bizly-ink">
+                <th scope="col" className="p-2.5 sm:p-4 font-heading font-semibold">Incluye</th>
+                {PLAN_ORDER.map((k) => (
+                  <th key={k} scope="col" className="py-3 px-0.5 sm:p-4 text-center font-heading font-semibold text-[11px] sm:text-[15px]">{PLAN_FEATURES[k].label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {([['Productos', 'maxProducts'], ['Fotos por producto', 'maxPhotos']] as const).map(([label, field]) => (
+                <tr key={label} className="border-b border-black/10">
+                  <th scope="row" className="p-2.5 sm:p-4 font-normal">{label}</th>
+                  {PLAN_ORDER.map((k) => <td key={k} className="px-0.5 text-center font-semibold tabular-nums">{PLAN_FEATURES[k][field]}</td>)}
+                </tr>
+              ))}
+              {rows.map((r) => (
+                <tr key={r.text} className="border-b border-black/10 last:border-0">
+                  <th scope="row" className="p-2.5 sm:p-4 font-normal">{r.text}</th>
+                  {PLAN_ORDER.map((k, i) => (
+                    <td key={k} className="px-0.5 text-center">
+                      {i >= r.from ? <Check className="inline text-bizly-green" label="Sí" /> : <span className="text-black/35"><span aria-hidden>–</span><span className="sr-only">No</span></span>}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      </div>
+    </section>
+  );
+}
+
+function Check({ className = '', label }: { className?: string; label?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className={`w-4 h-4 mt-[3px] shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="2.4">
+      <path d="M2.8 8.6l3.3 3.3 7-7.4" />
+    </svg>
+  );
+}
+
+function Close() {
+  return (
+    <section className="bg-bizly-lime text-bizly-dark" data-crear>
+      <div className={`${WRAP} py-16 lg:py-24`}>
+        <h2 className="font-heading font-bold tracking-[-0.03em] leading-[1.02] text-[2.6rem] sm:text-6xl lg:text-7xl max-w-4xl">Hoy puedes mandar el enlace de tu tienda.</h2>
+        <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-7">
+          <CreateButton tone="dark" className="text-lg !px-9" />
+          <p className="font-medium">Nombre, WhatsApp y una foto. Con eso empiezas.</p>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -144,7 +144,7 @@ export default function ProductForm() {
           return;
         }
       }
-      await saveProduct(product);
+      await saveProduct(product, !isEditing);
       navigate('/dashboard/productos');
     } catch {
       setError('No se pudo guardar el producto. Revisa tu internet e intenta de nuevo.');

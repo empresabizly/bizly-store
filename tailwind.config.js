@@ -7,6 +7,7 @@ export default {
         bizly: {
           dark: "#0B0F19",
           green: "#2E8B00",
+          lime: "#A8E10C",
           cream: "#FAF9F6",
           ink: "#1A1A1A",
         },

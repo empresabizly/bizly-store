@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /dashboard
+Disallow: /onboarding
+Disallow: /ejemplos/
+Disallow: /api/
+
+Sitemap: https://store.bizlystudio.com/sitemap.xml

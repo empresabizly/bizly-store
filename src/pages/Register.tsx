@@ -1,13 +1,21 @@
 import { FormEvent, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { findDemo } from '../demos/data';
+import { track } from '../growth/metrics';
+import { rememberStart } from '../growth/start';
+import { Phone } from '../marketing/parts';
 
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [start] = useState(() => rememberStart(params));
+  const demo = findDemo(start.demo || '') || findDemo('emprende')!;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -20,7 +28,8 @@ export default function Register() {
     }
     setLoading(true);
     try {
-      await register(email, password, name);
+      await register(email.trim(), password, name.trim());
+      track('registro');
       navigate('/onboarding');
     } catch (err: any) {
       setError(traduceErrorFirebase(err.code));
@@ -29,73 +38,54 @@ export default function Register() {
     }
   }
 
+  const input = 'w-full mt-1.5 px-4 py-3 text-base border border-black/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-bizly-green';
   return (
-    <div className="min-h-screen bg-bizly-cream flex items-center justify-center px-6">
-      <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm p-8">
-        <h1 className="font-heading text-xl font-bold text-center">Crea tu cuenta</h1>
-        <p className="text-center text-sm text-black/50 mt-1">Empieza a vender en minutos</p>
-
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label className="text-sm font-medium">Tu nombre</label>
-            <input
-              className="w-full mt-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-bizly-green"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium">Correo</label>
-            <input
-              type="email"
-              className="w-full mt-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-bizly-green"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium">Contraseña</label>
-            <input
-              type="password"
-              className="w-full mt-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-bizly-green"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          {error && <p className="text-sm text-red-600">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 rounded-full bg-bizly-green text-white font-semibold disabled:opacity-60"
-          >
-            {loading ? 'Creando cuenta...' : 'Crear mi tienda gratis'}
-          </button>
-        </form>
-
-        <p className="text-center text-xs mt-4 text-black/50">
-          Al crear tu cuenta aceptas los{' '}
-          <Link to="/terminos" className="underline">
-            términos
-          </Link>{' '}
-          y el{' '}
-          <Link to="/privacidad" className="underline">
-            aviso de privacidad
-          </Link>
-          .
-        </p>
-
-        <p className="text-center text-sm mt-6 text-black/60">
-          ¿Ya tienes cuenta?{' '}
-          <Link to="/login" className="text-bizly-green font-medium">
-            Inicia sesión
-          </Link>
-        </p>
-      </div>
+    <div className="min-h-screen lg:grid lg:grid-cols-[1fr_1.1fr] bg-white text-bizly-ink">
+      <main className="px-5 sm:px-10 lg:px-16 py-7 lg:py-10 flex flex-col">
+        <Link to="/" aria-label="Volver al inicio" className="self-start bg-bizly-dark rounded-lg px-3 py-2">
+          <img src="/logo.png" alt="Bizly Store" className="h-8 w-auto" />
+        </Link>
+        <div className="w-full max-w-md mx-auto my-auto py-8">
+          <h1 className="font-heading font-bold text-3xl lg:text-4xl tracking-tight leading-tight">Crea tu cuenta y arma tu tienda</h1>
+          <p className="mt-3 text-black/70">
+            {start.demo ? `Vas a empezar con el diseño de ${demo.store}. ` : ''}Gratis, sin tarjeta. Después de esto siguen 6 pasos cortos.
+          </p>
+          <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+            <label className="block font-medium">
+              Tu nombre
+              <input className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" required />
+            </label>
+            <label className="block font-medium">
+              Correo
+              <input type="email" inputMode="email" className={input} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+            </label>
+            <div>
+              <div className="flex items-baseline justify-between">
+                <label htmlFor="clave" className="font-medium">Contraseña</label>
+                <button type="button" onClick={() => setVisible(!visible)} className="text-sm font-medium underline underline-offset-4">
+                  {visible ? 'Ocultar' : 'Mostrar'}
+                </button>
+              </div>
+              <input id="clave" type={visible ? 'text' : 'password'} className={input} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" aria-describedby="clave-ayuda" required />
+              <p id="clave-ayuda" className="mt-1.5 text-sm text-black/60">Mínimo 6 caracteres.</p>
+            </div>
+            {error && <p role="alert" className="text-red-700 font-medium">{error}</p>}
+            <button type="submit" disabled={loading} className="w-full min-h-[52px] rounded-lg bg-bizly-lime text-bizly-dark font-heading font-semibold text-lg disabled:opacity-60">
+              {loading ? 'Creando cuenta...' : 'Continuar'}
+            </button>
+          </form>
+          <p className="text-sm mt-4 text-black/60">
+            Al continuar aceptas los <Link to="/terminos" className="underline">términos</Link> y el{' '}
+            <Link to="/privacidad" className="underline">aviso de privacidad</Link>.
+          </p>
+          <p className="mt-6">
+            ¿Ya tienes cuenta? <Link to="/login" className="font-semibold underline underline-offset-4">Inicia sesión</Link>
+          </p>
+        </div>
+      </main>
+      <aside className="hidden lg:flex items-end justify-center overflow-hidden max-h-screen sticky top-0 pt-16" style={{ backgroundColor: demo.bg, color: demo.dark ? '#fff' : undefined }}>
+        <Phone demo={demo.key} moves alt={`${demo.store}, tienda de ejemplo`} className="w-[330px] translate-y-20" />
+      </aside>
     </div>
   );
 }
@@ -103,12 +93,14 @@ export default function Register() {
 function traduceErrorFirebase(code: string) {
   switch (code) {
     case 'auth/email-already-in-use':
-      return 'Ese correo ya está registrado.';
+      return 'Ese correo ya tiene cuenta. Inicia sesión con él.';
     case 'auth/invalid-email':
-      return 'Correo inválido.';
+      return 'Revisa tu correo: parece que le falta algo.';
     case 'auth/weak-password':
-      return 'La contraseña es muy débil.';
+      return 'Esa contraseña es muy fácil. Agrega más letras o números.';
+    case 'auth/network-request-failed':
+      return 'No hay internet. Revisa tu conexión e intenta de nuevo.';
     default:
-      return 'Ocurrió un error. Intenta de nuevo.';
+      return 'No se pudo crear la cuenta. Intenta de nuevo.';
   }
 }

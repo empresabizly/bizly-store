@@ -20,6 +20,17 @@ h1, h2, h3, h4 {
   scrollbar-width: none;
 }
 
+/* ---------- Portada de Bizly Store ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .bz-sube { animation: bz-estante 60s linear infinite; }
+  .bz-baja { animation: bz-estante 70s linear infinite reverse; }
+  .bz-recorre { animation: bz-recorre 22s ease-in-out 2.5s infinite; }
+  .bz-entra { animation: bz-entra 0.35s ease-out; }
+}
+@keyframes bz-estante { to { transform: translateY(-50%); } }
+@keyframes bz-recorre { 0%, 12% { transform: none; } 48%, 60% { transform: translateY(-59%); } 96%, 100% { transform: none; } }
+@keyframes bz-entra { from { opacity: 0; transform: translateY(14px); } }
+
 /* ---------- Tienda pública ----------
    Todo sale de variables que cada tienda pone en su propio contenedor
    (styleVars y toneVars en config/studio.ts): nada se comparte entre tiendas. */
@@ -90,6 +101,21 @@ summary::-webkit-details-marker { display: none; }
 .st-h3 { font-size: calc(clamp(1.25rem, 1.9vw, 1.7rem) * (0.55 + 0.45 * var(--title-scale))); line-height: 1.2; }
 
 /* Tratamiento de fotografías */
+/* Movimiento al bajar: solo CSS, sin librerías. Donde no existe, la tienda se ve quieta. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-motion='suave'] main section[data-section]:not(:first-child),
+    [data-motion='marcado'] main section[data-section]:not(:first-child) > * {
+      animation: st-entrar linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+    [data-motion='suave'] { --st-mueve: 26px; }
+    [data-motion='marcado'] { --st-mueve: 90px; }
+  }
+}
+@keyframes st-entrar { from { opacity: 0.2; transform: translateY(var(--st-mueve)); } to { opacity: 1; transform: none; } }
+
 [data-photo='calida'] .st-photo { filter: sepia(0.22) saturate(1.12); }
 [data-photo='contraste'] .st-photo { filter: contrast(1.16) saturate(1.08); }
 [data-photo='grises'] .st-photo { filter: grayscale(1) contrast(1.05); }

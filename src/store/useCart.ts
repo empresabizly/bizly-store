@@ -11,7 +11,7 @@ export function keyOf(i: { product: { id: string }; options?: Record<string, str
 }
 
 /** Carrito, cupón y envío del pedido. Independiente del diseño de la tienda. */
-export function useCart(business: Business | null, slug: string, isPreview: boolean) {
+export function useCart(business: Business | null, slug: string, isPreview: boolean, isDemo = false) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [open, setOpen] = useState(false);
   const [customer, setCustomer] = useState<CustomerData>({ name: '', phone: '', notes: '' });
@@ -84,6 +84,10 @@ export function useCart(business: Business | null, slug: string, isPreview: bool
 
   async function applyCoupon() {
     if (!business || !couponInput.trim()) return;
+    if (isDemo) {
+      setCouponError('En esta tienda de ejemplo no hay cupones.');
+      return;
+    }
     setCouponError('');
     setCheckingCoupon(true);
     try {
@@ -116,6 +120,10 @@ export function useCart(business: Business | null, slug: string, isPreview: bool
     if (!business || cart.length === 0) return;
     if (isPreview) {
       setError('Esta es la vista previa: aquí no se mandan pedidos.');
+      return;
+    }
+    if (isDemo) {
+      setError('Es una tienda de ejemplo: aquí termina el recorrido. En la tuya, este pedido te llegaría por WhatsApp.');
       return;
     }
     if (!customer.name.trim()) {

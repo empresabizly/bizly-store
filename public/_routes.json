@@ -19,6 +19,17 @@
     "/icon-512.png",
     "/logo.png",
     "/manifest.json",
-    "/sw.js"
+    "/sw.js",
+    "/demos/*",
+    "/ejemplos/*",
+    "/robots.txt",
+    "/sitemap.xml",
+    "/compartir.jpg",
+    "/crear-tienda-online-gratis",
+    "/tienda-online-para-emprendedores",
+    "/catalogo-digital-whatsapp",
+    "/crear-catalogo-de-productos",
+    "/tienda-online-de-ropa",
+    "/tienda-online-de-comida"
   ]
 }

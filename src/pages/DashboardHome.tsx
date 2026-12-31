@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import PanelLayout from '../components/PanelLayout';
 import { Business, Product, Order, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../types';
 import { PLAN_FEATURES, TRIAL_PLAN, isTrial, trialEnded } from '../config/plans';
+import { tipsFor } from '../growth/advice';
 import TrialOffer from '../components/TrialOffer';
 import { playNotificationSound, requestNotificationPermission, showBrowserNotification } from '../utils/notifications';
 import ShareStoreCard from '../components/ShareStoreCard';
@@ -16,6 +17,7 @@ export default function DashboardHome() {
   const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [loadedProducts, setLoadedProducts] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [newOrderBanner, setNewOrderBanner] = useState<Order | null>(null);
   const [notifPermission, setNotifPermission] = useState<NotificationPermission>(
@@ -30,7 +32,12 @@ export default function DashboardHome() {
   useEffect(() => {
     if (!business) return;
 
-    loadProducts(business.id).then(setProducts).catch(() => {});
+    loadProducts(business.id)
+      .then((list) => {
+        setProducts(list);
+        setLoadedProducts(true);
+      })
+      .catch(() => {});
 
     // Escucha en tiempo real: cualquier pedido nuevo aparece al instante,
     // sin recargar la página, mientras tengas esta pestaña abierta.
@@ -107,6 +114,7 @@ export default function DashboardHome() {
         {!loadingData && <SetupSteps business={business} hasProducts={products.length > 0} hasOrders={orders.length > 0} />}
 
         <PlanNotice business={business} />
+        {!loadingData && loadedProducts && <Tips business={business} products={products} orders={orders} />}
         <TrialOffer />
 
         <dl className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-black/10 rounded-xl overflow-hidden">
@@ -189,6 +197,30 @@ function PlanNotice({ business }: { business: Business }) {
       <span className="text-sm">{text}</span>
       <span className="text-sm font-semibold text-bizly-green shrink-0">Ver planes</span>
     </Link>
+  );
+}
+
+/** Lo siguiente que más le conviene a esta tienda, según lo que tiene hoy. */
+function Tips({ business, products, orders }: { business: Business; products: Product[]; orders: Order[] }) {
+  const tips = tipsFor(business, products, orders).slice(0, 3);
+  if (!tips.length) return null;
+  return (
+    <section className="bg-bizly-dark text-white rounded-xl p-5 sm:p-7">
+      <h2 className="font-heading text-lg font-semibold">Para vender mejor esta semana</h2>
+      <ul className="mt-2 divide-y divide-white/15">
+        {tips.map((t) => (
+          <li key={t.id} className="py-4 last:pb-0 sm:flex items-center justify-between gap-6">
+            <div>
+              <p className="font-semibold">{t.title}</p>
+              <p className="text-[15px] text-white/75 mt-0.5 max-w-xl">{t.text}</p>
+            </div>
+            <Link to={t.to} className="mt-3 sm:mt-0 inline-block shrink-0 px-4 py-2.5 rounded-lg bg-bizly-lime text-bizly-dark text-sm font-semibold">
+              {t.action}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

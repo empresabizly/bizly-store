@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Business } from '../types';
 import { storeUrl, withoutProtocol } from '../config/site';
+import { track } from '../growth/metrics';
 import QrCode, { downloadQrPoster } from './QrCode';
 
 /** El enlace de la tienda, listo para compartir. */
@@ -13,6 +14,7 @@ export default function ShareStoreCard({ business }: { business: Business }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
+      track('compartio');
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -35,7 +37,7 @@ export default function ShareStoreCard({ business }: { business: Business }) {
           </button>
         </div>
         <div className="flex flex-wrap gap-2 mt-3">
-          <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" className={action}>
+          <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" onClick={() => track('compartio')} className={action}>
             Mandar por WhatsApp
           </a>
           <a

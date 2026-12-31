@@ -117,6 +117,7 @@ export default function StylePanel({ api, sample }: { api: StudioApi; sample: st
           {choice('borders', 'Bordes de las tarjetas')}
           {choice('shadow', 'Sombra')}
           {choice('photoEffect', 'Efecto de las fotos')}
+          {choice('motion', 'Movimiento al bajar')}
         </Group>
 
         <Group title="Botones">

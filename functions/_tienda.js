@@ -9,7 +9,7 @@ const escape = (t) =>
   String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Las mismas direcciones de src/config/site.ts.
-const PLATFORM = /(^localhost$|^127\.0\.0\.1$|(^|\.)(pages\.dev|netlify\.app|bizlystudio\.com|bizlystore\.com|bizly\.store)$)/;
+export const PLATFORM = /(^localhost$|^127\.0\.0\.1$|(^|\.)(pages\.dev|netlify\.app|bizlystudio\.com|bizlystore\.com|bizly\.store)$)/;
 
 function reader(fields = {}) {
   return (name) => {

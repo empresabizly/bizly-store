@@ -1,34 +1,16 @@
-import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom';
-import { getSlugByDomain } from './context/AuthContext';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { isPlatformHost } from './config/site';
-import StoreLink from './pages/StoreLink';
-import { AuthProvider } from './context/AuthContext';
-import ProtectedRoute from './components/ProtectedRoute';
+import { findDemo } from './demos/data';
+import { PAGES } from './marketing/pages';
+import Guide from './pages/Guide';
 import Landing from './pages/Landing';
-import Register from './pages/Register';
-import Login from './pages/Login';
-import Onboarding from './pages/Onboarding';
-import Dashboard from './pages/Dashboard';
-import DashboardHome from './pages/DashboardHome';
-import Settings from './pages/Settings';
-import Orders from './pages/Orders';
-import Categories from './pages/Categories';
-import Stats from './pages/Stats';
-import Coupons from './pages/Coupons';
-import Admin from './pages/Admin';
-import SalesNotesSheet from './pages/SalesNotesSheet';
-import ProductForm from './pages/ProductForm';
-import Store from './pages/Store';
-import DesignStudio from './pages/DesignStudio';
-import Studio from './pages/Studio';
-import Plans from './pages/Plans';
-import { Privacy, Terms, Refunds } from './pages/Legal';
+import { Privacy, Refunds, Terms } from './pages/Legal';
 
-function StoreRoute({ prefix }: { prefix: string }) {
-  const { slug = '' } = useParams();
-  return <Store key={slug} slug={slug} base={`${prefix}/${slug}`} />;
-}
+// La portada y las guías van en el archivo principal. La tienda y el panel se
+// descargan aparte: quien compra no carga el panel, y quien llega de Google no carga Firebase.
+const Store = lazy(() => import('./pages/Store'));
+const Panel = lazy(() => import('./Panel'));
 
 /** Entrada: decide si esta dirección es la plataforma o el dominio propio de una tienda. */
 export default function App() {
@@ -36,160 +18,46 @@ export default function App() {
 
   useEffect(() => {
     if (slug !== undefined) return;
-    getSlugByDomain(window.location.hostname)
+    import('./context/AuthContext')
+      .then((m) => m.getSlugByDomain(window.location.hostname))
       .then(setSlug)
       .catch(() => setSlug(null));
   }, [slug]);
 
   if (slug === undefined) return null;
-  if (slug) {
-    return (
-      <BrowserRouter>
-        <Store slug={slug} base="" />
-      </BrowserRouter>
-    );
-  }
-  return <Platform />;
+  return (
+    <BrowserRouter>
+      <Suspense fallback={null}>{slug ? <Store slug={slug} base="" /> : <Platform />}</Suspense>
+    </BrowserRouter>
+  );
 }
 
 function Platform() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/registro" element={<Register />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/tienda/:slug/*" element={<StoreRoute prefix="/tienda" />} />
-          <Route path="/privacidad" element={<Privacy />} />
-          <Route path="/terminos" element={<Terms />} />
-          <Route path="/devoluciones" element={<Refunds />} />
-
-          <Route
-            path="/dashboard/diseno"
-            element={
-              <ProtectedRoute>
-                <DesignStudio />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/diseno/studio"
-            element={
-              <ProtectedRoute>
-                <Studio />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/enlace"
-            element={
-              <ProtectedRoute>
-                <StoreLink />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/plan"
-            element={
-              <ProtectedRoute>
-                <Plans />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/onboarding"
-            element={
-              <ProtectedRoute>
-                <Onboarding />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <DashboardHome />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/productos"
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/categorias"
-            element={
-              <ProtectedRoute>
-                <Categories />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/notas-venta"
-            element={
-              <ProtectedRoute>
-                <SalesNotesSheet />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/admin"
-            element={
-              <ProtectedRoute>
-                <Admin />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/cupones"
-            element={
-              <ProtectedRoute>
-                <Coupons />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/estadisticas"
-            element={
-              <ProtectedRoute>
-                <Stats />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/pedidos"
-            element={
-              <ProtectedRoute>
-                <Orders />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/configuracion"
-            element={
-              <ProtectedRoute>
-                <Settings />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/productos/:productId"
-            element={
-              <ProtectedRoute>
-                <ProductForm />
-              </ProtectedRoute>
-            }
-          />
-          {/* Enlace corto: va al final; las direcciones de la plataforma tienen prioridad. */}
-          <Route path="/:slug/*" element={<StoreRoute prefix="" />} />
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      {PAGES.map((p) => (
+        <Route key={p.slug} path={`/${p.slug}`} element={<Guide page={p} />} />
+      ))}
+      <Route path="/privacidad" element={<Privacy />} />
+      <Route path="/terminos" element={<Terms />} />
+      <Route path="/devoluciones" element={<Refunds />} />
+      <Route path="/ejemplos/*" element={<StoreRoute prefix="/ejemplos" />} />
+      <Route path="/registro" element={<Panel />} />
+      <Route path="/login" element={<Panel />} />
+      <Route path="/onboarding" element={<Panel />} />
+      <Route path="/dashboard/*" element={<Panel />} />
+      <Route path="/tienda/*" element={<StoreRoute prefix="/tienda" />} />
+      {/* Enlace corto: va al final; las direcciones de la plataforma tienen prioridad. */}
+      <Route path="/:slug/*" element={<StoreRoute prefix="" />} />
+    </Routes>
   );
+}
+
+function StoreRoute({ prefix }: { prefix: string }) {
+  const slug = decodeURIComponent(useLocation().pathname.slice(prefix.length + 1).split('/')[0]);
+  const demo = prefix === '/ejemplos' ? findDemo(slug) : undefined;
+  // Un ejemplo que no existe no debe buscarse como tienda.
+  if (prefix === '/ejemplos' && !demo) return <Landing />;
+  return <Store key={prefix + slug} slug={demo ? demo.business.id : slug} base={`${prefix}/${slug}`} demo={demo} />;
 }

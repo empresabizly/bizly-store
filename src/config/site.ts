@@ -20,6 +20,9 @@ export function isPlatformHost(host = window.location.hostname): boolean {
 export const RESERVED = [
   'login', 'registro', 'onboarding', 'dashboard', 'tienda', 'producto', 'privacidad', 'terminos', 'devoluciones',
   'admin', 'api', 'assets', 'www', 'app', 'ayuda', 'soporte', 'planes', 'precios', 'blog', 'bizly', 'bizly-store',
+  'ejemplos', 'demos', 'plantillas', 'inicio', 'guias', 'invitar', 'sitemap', 'crear-tienda-online-gratis',
+  'tienda-online-para-emprendedores', 'catalogo-digital-whatsapp', 'crear-catalogo-de-productos', 'tienda-online-de-ropa',
+  'tienda-online-de-comida',
 ];
 
 export function slugify(text: string): string {

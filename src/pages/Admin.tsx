@@ -5,6 +5,7 @@ import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import PanelLayout from '../components/PanelLayout';
 import { AccessCode, Business, PaymentConfig, PaymentRequest } from '../types';
+import GrowthPanel from '../growth/GrowthPanel';
 import { PAID_PLANS, PLAN_FEATURES, getEffectivePlan } from '../config/plans';
 
 const GRANTABLE_PLANS = PAID_PLANS;
@@ -332,6 +333,10 @@ export default function Admin() {
                 </div>
               </section>
             )}
+
+            <section>
+              <GrowthPanel />
+            </section>
 
             <section>
               <h2 className="font-heading text-lg font-semibold mb-1">Mis datos para cobrar</h2>

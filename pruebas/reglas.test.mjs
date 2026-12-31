@@ -120,7 +120,7 @@ test('aviso de pago: solo del propio negocio y no activa nada', async () => {
 });
 
 test('productos: nadie toca ni se lleva los de otra tienda', async () => {
-  await assertSucceeds(setDoc(doc(as('ana'), 'products/p2'), { businessId: 'luna', price: 5 }));
+  await assertSucceeds(add(as('ana'), 'luna', 'p2'));
   await assertSucceeds(setDoc(doc(as('ana'), 'products/p1'), { id: 'p1', businessId: 'luna', price: 20 }));
   await assertFails(setDoc(doc(as('beto'), 'products/p1'), { id: 'p1', businessId: 'sol', price: 1 }));
   await assertFails(deleteDoc(doc(as('beto'), 'products/p1')));
@@ -140,4 +140,98 @@ test('cupones y visitas', async () => {
   await assertFails(updateDoc(doc(guest(), 'coupons/c1'), { value: 100 }));
   await assertSucceeds(addDoc(collection(guest(), 'events'), { businessId: 'luna', type: 'store_view', createdAt: Date.now() }));
   await assertFails(addDoc(collection(guest(), 'events'), { businessId: 'luna', type: 'otro', createdAt: Date.now() }));
+});
+
+const add = (db, shopId, id, data = {}, step = 1) => {
+  const b = writeBatch(db);
+  b.set(doc(db, 'products', id), { id, businessId: shopId, price: 10, ...data });
+  b.update(doc(db, 'businesses', shopId), { productCount: increment(step), lastProductId: id, catalogAt: 1 });
+  return b.commit();
+};
+const drop = (db, shopId, id, step = -1) => {
+  const b = writeBatch(db);
+  b.delete(doc(db, 'products', id));
+  b.update(doc(db, 'businesses', shopId), { productCount: increment(step), lastProductId: id });
+  return b.commit();
+};
+
+test('tope de productos: lo hacen valer las reglas, no la pantalla', async () => {
+  const ana = as('ana');
+  await assertFails(setDoc(doc(ana, 'products/suelto'), { id: 'suelto', businessId: 'luna', price: 1 }));
+  await assertFails(add(ana, 'luna', 'n0', {}, 2));
+  await assertFails(add(ana, 'luna', 'n0', {}, -1));
+  await assertFails(add(as('beto'), 'luna', 'n0'));
+  for (let i = 0; i < 10; i++) await assertSucceeds(add(ana, 'luna', `n${i}`));
+  await assertFails(add(ana, 'luna', 'n10'));
+  // La cuenta no se puede bajar sin borrar un producto de verdad.
+  await assertFails(updateDoc(doc(ana, 'businesses/luna'), { productCount: 0 }));
+  await assertFails(updateDoc(doc(ana, 'businesses/luna'), { productCount: 9, lastProductId: 'n3' }));
+  await assertFails(drop(ana, 'luna', 'n3', -5));
+  await assertSucceeds(drop(ana, 'luna', 'n3'));
+  await assertSucceeds(add(ana, 'luna', 'n11'));
+  await assertFails(add(ana, 'luna', 'n12'));
+  // Dos productos en una sola operación, contando uno.
+  await seed((db) => updateDoc(doc(db, 'businesses/luna'), { productCount: 1 }));
+  const two = writeBatch(ana);
+  for (const id of ['x1', 'x2']) two.set(doc(ana, 'products', id), { id, businessId: 'luna', price: 1 });
+  two.update(doc(ana, 'businesses/luna'), { productCount: increment(1), lastProductId: 'x1' });
+  await assertFails(two.commit());
+});
+
+test('tope según el plan vigente: pagado, vencido y en prueba', async () => {
+  const ana = as('ana');
+  const set = (p) => seed((db) => updateDoc(doc(db, 'businesses/luna'), { productCount: 10, ...p }));
+  const later = Date.now() + 5 * DAY;
+  await set({ plan: 'basico', planExpiresAt: later });
+  await assertSucceeds(add(ana, 'luna', 'a1'));
+  await set({ plan: 'basico', planExpiresAt: later, trialEndsAt: later });
+  await assertFails(add(ana, 'luna', 'a2'));
+  await set({ plan: 'negocio', planExpiresAt: Date.now() - DAY, trialEndsAt: 1 });
+  await assertFails(add(ana, 'luna', 'a3'));
+});
+
+test('tope de fotos por producto, sin quitar las que ya tenía', async () => {
+  const ana = as('ana');
+  const photos = (n) => Array.from({ length: n }, (_, i) => ({ url: 'u', id: String(i) }));
+  await assertSucceeds(add(ana, 'luna', 'f1', { images: photos(1) }));
+  await assertFails(add(ana, 'luna', 'f2', { images: photos(2) }));
+  await seed((db) => setDoc(doc(db, 'products/viejo'), { id: 'viejo', businessId: 'luna', price: 1, images: photos(6) }));
+  await assertSucceeds(updateDoc(doc(ana, 'products/viejo'), { price: 2 }));
+  await assertFails(updateDoc(doc(ana, 'products/viejo'), { images: photos(7) }));
+  await assertSucceeds(updateDoc(doc(ana, 'products/viejo'), { images: photos(3) }));
+});
+
+test('invitaciones: una por tienda, sin invitarse a uno mismo', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'businesses/nueva'), shop('nueva', 'caro', { createdAt: Date.now() }));
+    await setDoc(doc(db, 'businesses/otra-de-caro'), shop('otra-de-caro', 'caro', { createdAt: Date.now() }));
+  });
+  const row = (id, referrer) => ({ businessId: id, referrer, createdAt: Date.now() });
+  const caro = as('caro');
+  await assertFails(setDoc(doc(caro, 'referrals/nueva'), row('nueva', 'nueva')));
+  await assertFails(setDoc(doc(caro, 'referrals/nueva'), row('nueva', 'otra-de-caro')));
+  await assertFails(setDoc(doc(caro, 'referrals/nueva'), row('nueva', 'no-existe')));
+  await assertFails(setDoc(doc(as('beto'), 'referrals/nueva'), row('nueva', 'sol')));
+  await assertFails(setDoc(doc(as('ana'), 'referrals/luna'), row('luna', 'sol'))); // tienda vieja
+  await assertSucceeds(setDoc(doc(caro, 'referrals/nueva'), row('nueva', 'luna')));
+  await assertFails(setDoc(doc(caro, 'referrals/nueva'), row('nueva', 'sol')));
+  const mine = (uid, id) => getDocs(query(collection(as(uid), 'referrals'), where('referrer', '==', id)));
+  await assertSucceeds(mine('ana', 'luna'));
+  await assertFails(mine('beto', 'luna'));
+});
+
+test('medición: solo sumar uno, solo hoy, y solo la lee el administrador', async () => {
+  const day = new Date(Date.now() - 6 * 3600000).toISOString().slice(0, 10);
+  const hit = (d, data) => setDoc(doc(guest(), 'metrics', d), data, { merge: true });
+  await assertSucceeds(hit(day, { visita: increment(1) }));
+  await assertSucceeds(hit(day, { visita: increment(1) }));
+  await assertSucceeds(hit(day, { registro: increment(1) }));
+  await assertFails(hit(day, { visita: increment(50) }));
+  await assertFails(hit(day, { visita: increment(1), tienda: increment(1) }));
+  await assertFails(hit(day, { inventado: increment(1) }));
+  await assertFails(hit('2020-01-01', { visita: increment(1) }));
+  await assertFails(getDoc(doc(guest(), 'metrics', day)));
+  await assertSucceeds(getDocs(collection(as('jefe'), 'metrics')));
+  await assertFails(getDocs(collection(as('ana'), 'payments')));
+  await assertSucceeds(getDocs(collection(as('jefe'), 'payments')));
 });

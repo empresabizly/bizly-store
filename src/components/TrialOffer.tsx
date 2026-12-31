@@ -4,6 +4,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuth } from '../context/AuthContext';
 import { loadProducts } from '../data/catalog';
+import { track } from '../growth/metrics';
 import { PLAN_FEATURES, TRIAL_DAYS, TRIAL_PLAN, TRIAL_PRODUCTS, canStartTrial } from '../config/plans';
 
 const plan = PLAN_FEATURES[TRIAL_PLAN];
@@ -34,6 +35,7 @@ export default function TrialOffer({ onStarted, className = '' }: { onStarted?: 
     const ends = Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000;
     try {
       await updateDoc(doc(db, 'businesses', business.id), { plan: TRIAL_PLAN, planExpiresAt: ends, trialEndsAt: ends, trialUsed: true });
+      track('prueba');
       await refreshBusiness();
       onStarted?.();
     } catch {

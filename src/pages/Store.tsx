@@ -1,4 +1,4 @@
-import { CSSProperties, useCallback, useEffect, useMemo, useState } from 'react';
+import { CSSProperties, MouseEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Business, Product } from '../types';
 import { getPlanFeatures } from '../config/plans';
@@ -10,6 +10,8 @@ import { loadFonts } from '../config/fonts';
 import { applyStorePwa } from '../utils/storePwa';
 import { waLink } from '../utils/whatsapp';
 import { useFavorites } from '../utils/useFavorites';
+import DemoBar from '../demos/DemoBar';
+import type { Demo } from '../demos/data';
 import InstallBanner from '../components/InstallBanner';
 import CartDrawer from '../store/CartDrawer';
 import Listing, { Sort } from '../store/Listing';
@@ -33,7 +35,7 @@ import { Icon, accentStyle, isSoldOut, onSale } from '../store/ui';
  * Este archivo solo conecta piezas: los datos (useStoreData), el carrito
  * (useCart), la receta de diseño (config/recipes) y quien la dibuja (store/sections).
  */
-export default function Store({ slug, base }: { slug: string; base: string }) {
+export default function Store({ slug, base, demo }: { slug: string; base: string; demo?: Demo }) {
   const { pathname } = useLocation();
   const productId = /^\/producto\/([^/]+)/.exec(pathname.slice(base.length))?.[1];
   const [params] = useSearchParams();
@@ -45,21 +47,21 @@ export default function Store({ slug, base }: { slug: string; base: string }) {
   const data = useStoreData(slug, isPreview, (list) => {
     setProducts(list);
     shop.restore(list);
-  });
+  }, demo);
   const savedBusiness = data.business;
   const business = useMemo<Business | null>(
     () => (savedBusiness && draft ? { ...savedBusiness, ...draft } : savedBusiness),
     [savedBusiness, draft]
   );
-  const shop = useCart(business, slug, isPreview);
+  const shop = useCart(business, slug, isPreview, !!demo);
   const { favorites, toggleFavorite, isFavorite } = useFavorites(savedBusiness?.id || slug || 'tienda');
   const [sort, setSort] = useState<Sort>('relevancia');
 
   // Hace la tienda instalable con el nombre/logo/color de ESTE negocio.
   useEffect(() => {
-    if (!savedBusiness || isPreview) return;
+    if (!savedBusiness || isPreview || demo) return;
     return applyStorePwa(savedBusiness, base);
-  }, [savedBusiness, isPreview, base]);
+  }, [savedBusiness, isPreview, base, demo]);
 
   // ---------- Diseño ----------
   const planFeatures = business ? getPlanFeatures(business) : null;
@@ -86,7 +88,7 @@ export default function Store({ slug, base }: { slug: string; base: string }) {
     if (!product || !savedBusiness) return;
     const previous = document.title;
     document.title = `${product.name} | ${savedBusiness.name}`;
-    if (!isPreview) logEvent({ businessId: savedBusiness.id, type: 'product_view', productId: product.id });
+    if (!isPreview && !demo) logEvent({ businessId: savedBusiness.id, type: 'product_view', productId: product.id });
     return () => {
       document.title = previous;
     };
@@ -163,7 +165,7 @@ export default function Store({ slug, base }: { slug: string; base: string }) {
     <>
       <Sections sections={recipe.sections} />
       {products.length === 0 && !isPreview && <p className="st-wrap py-24 text-center text-lg st-muted">{engine.emptyStateLabel}</p>}
-      {!isPreview && <InstallBanner slug={business.slug} businessName={business.name} />}
+      {!isPreview && !demo && <InstallBanner slug={business.slug} businessName={business.name} />}
     </>
   );
 
@@ -226,8 +228,10 @@ export default function Store({ slug, base }: { slug: string; base: string }) {
         data-fill={style.buttonFill}
         data-photo={style.photoEffect}
         data-borders={style.borders}
+        data-motion={isPreview ? undefined : style.motion}
         data-studio={isPreview && business.studio?.active ? '' : undefined}
         style={styleVars(style, business.primaryColor || '#2E8B00') as CSSProperties}
+        onClickCapture={demo ? stopWhatsApp : undefined}
       >
         {selected && <style>{`[data-section="${CSS.escape(selected)}"]::after{content:'';position:absolute;inset:0;border:2px solid #2E8B00;pointer-events:none;z-index:40}`}</style>}
         {design.announcement && (
@@ -246,7 +250,8 @@ export default function Store({ slug, base }: { slug: string; base: string }) {
 
         <StoreFooter showBranding={!planFeatures!.removeBranding} />
 
-        {!productId && (
+        {demo && !isPreview && <DemoBar demo={demo} />}
+        {!productId && !demo && (
           <a
             href={waLink(business.whatsapp)}
             target="_blank"
@@ -278,4 +283,9 @@ function StoreSkeleton() {
       </div>
     </div>
   );
+}
+
+/** Las tiendas de ejemplo no tienen a quién escribirle. */
+function stopWhatsApp(e: MouseEvent) {
+  if ((e.target as Element).closest?.('a[href*="wa.me"]')) e.preventDefault();
 }

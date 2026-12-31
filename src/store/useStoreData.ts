@@ -4,6 +4,7 @@ import { db } from '../firebase/config';
 import { fetchCatalog } from '../data/publicCatalog';
 import { getBusinessBySlug } from '../context/AuthContext';
 import { Business, Category, Product } from '../types';
+import type { Demo } from '../demos/data';
 import { CategoryInfo } from './StoreContext';
 
 export function logEvent(data: { businessId: string; type: 'store_view' | 'product_view'; productId?: string }) {
@@ -21,7 +22,7 @@ async function readCatalog(businessId: string) {
 }
 
 /** Carga el negocio, sus productos y categorías, y cuenta la visita. */
-export function useStoreData(slug: string, isPreview: boolean, onProducts: (list: Product[]) => void) {
+export function useStoreData(slug: string, isPreview: boolean, onProducts: (list: Product[]) => void, demo?: Demo) {
   const [business, setBusiness] = useState<Business | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [saved, setSaved] = useState<Category[]>([]);
@@ -31,6 +32,13 @@ export function useStoreData(slug: string, isPreview: boolean, onProducts: (list
   useEffect(() => {
     async function load() {
       if (!slug) return;
+      if (demo) {
+        setProducts(demo.products);
+        onProducts(demo.products);
+        setBusiness(demo.business);
+        setLoading(false);
+        return;
+      }
       // El id de un negocio es su enlace, así que se pueden pedir a la vez.
       const [b, kept] = await Promise.all([getBusinessBySlug(slug), fetchCatalog(slug)]);
       if (b) {

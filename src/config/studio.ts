@@ -130,6 +130,7 @@ export const STYLE_CHOICES = {
   buttons: { recto: { label: 'Rectos' }, suave: { label: 'Suaves' }, redondo: { label: 'Redondos' } },
   buttonFill: { solido: { label: 'Relleno' }, contorno: { label: 'Contorno' }, subrayado: { label: 'Solo texto' } },
   photo: { cuadrada: { label: 'Cuadrada' }, vertical: { label: 'Vertical' }, alta: { label: 'Muy alta' }, horizontal: { label: 'Horizontal' } },
+  motion: { ninguno: { label: 'Ninguno' }, suave: { label: 'Suave' }, marcado: { label: 'Marcado' } },
   photoEffect: { natural: { label: 'Natural' }, calida: { label: 'Cálida' }, contraste: { label: 'Contraste' }, grises: { label: 'Blanco y negro' } },
 } as const;
 

@@ -8,6 +8,7 @@ import TrialOffer from '../components/TrialOffer';
 import CustomDesignCard from '../components/CustomDesignCard';
 import { Business, PaymentRequest } from '../types';
 import { PAID_PLANS, PLAN_FEATURES, getEffectivePlan, isTrial } from '../config/plans';
+import { track } from '../growth/metrics';
 import PlanList from '../components/PlanList';
 import { usePaymentConfig } from '../utils/paymentConfig';
 import { PaymentStatus, checkPayment, onlinePaymentReady, startPayment } from '../utils/onlinePayment';
@@ -41,6 +42,7 @@ export default function Plans() {
   const [result, setResult] = useState<PaymentStatus | 'revisando' | 'error' | null>(null);
 
   useEffect(() => {
+    track('ver_planes');
     onlinePaymentReady().then(setOnline);
   }, []);
 
@@ -206,6 +208,7 @@ export default function Plans() {
                 <button
                   onClick={() => {
                     setPlan(p);
+                    track('elegir_plan');
                     setTimeout(() => document.getElementById('pago')?.scrollIntoView({ behavior: 'smooth' }), 50);
                   }}
                   className={`w-full py-2.5 rounded-full text-sm font-semibold ${

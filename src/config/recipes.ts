@@ -13,7 +13,7 @@ import { STUDIO_LEVEL, normalize } from './studio';
 
 const style = (s: Partial<StudioStyle> & Pick<StudioStyle, 'headingFont' | 'bodyFont'>): StudioStyle => ({
   background: '#FFFFFF', headingWeight: 600, titleSize: 'l', spacing: 'normal', corners: 'recto', borders: 'ninguno',
-  shadow: 'ninguna', buttons: 'recto', buttonFill: 'solido', photo: 'cuadrada', photoEffect: 'natural', ...s,
+  shadow: 'ninguna', buttons: 'recto', buttonFill: 'solido', photo: 'cuadrada', photoEffect: 'natural', motion: 'ninguno', ...s,
 });
 
 type S = Omit<StudioSection, 'id'>;

@@ -6,7 +6,7 @@ import { storePath, storeUrl, withoutProtocol } from '../config/site';
 
 export type PanelTab =
   | 'resumen' | 'pedidos' | 'productos' | 'categorias' | 'cupones' | 'estadisticas'
-  | 'diseno' | 'enlace' | 'plan' | 'configuracion';
+  | 'diseno' | 'enlace' | 'invitar' | 'plan' | 'configuracion';
 
 const ICONS: Record<PanelTab, ReactNode> = {
   resumen: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
@@ -17,6 +17,7 @@ const ICONS: Record<PanelTab, ReactNode> = {
   estadisticas: <path d="M5 20v-8M12 20V4M19 20v-5" />,
   diseno: <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />,
   enlace: <path d="M10 14a4 4 0 005.7 0l3-3A4 4 0 0013 5.3l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" />,
+  invitar: <path d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M18 8v6M15 11h6" />,
   plan: <path d="M3 6h18v12H3zM3 10h18" />,
   configuracion: <path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4" />,
 };
@@ -43,6 +44,7 @@ const GROUPS: { title?: string; tabs: { key: PanelTab; label: string; to: string
     title: 'Tu cuenta',
     tabs: [
       { key: 'plan', label: 'Mi plan', to: '/dashboard/plan' },
+      { key: 'invitar', label: 'Invitar negocios', to: '/dashboard/invitar' },
       { key: 'configuracion', label: 'Configuración', to: '/dashboard/configuracion' },
     ],
   },

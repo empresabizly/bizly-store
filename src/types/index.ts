@@ -30,6 +30,8 @@ export interface Business {
   planExpiresAt?: number; // si existe y ya pasó, el negocio vuelve a plan Gratis
   redeemedCodes?: string[];
   lastRedeemedCode?: string;
+  productCount?: number; // lo cuidan las reglas de Firestore junto con cada alta o baja
+  lastProductId?: string;
   trialEndsAt?: number; // fin de la prueba; si coincide con planExpiresAt, el plan vigente es la prueba
   trialUsed?: boolean; // ya usó su prueba gratis (no la puede repetir)
   design?: StoreDesign;
@@ -100,6 +102,7 @@ export interface StudioStyle {
   buttons: 'recto' | 'suave' | 'redondo';
   buttonFill: 'solido' | 'contorno' | 'subrayado';
   photo: 'cuadrada' | 'vertical' | 'horizontal' | 'alta';
+  motion?: 'ninguno' | 'suave' | 'marcado'; // cómo entran las secciones al bajar
   photoEffect: 'natural' | 'calida' | 'grises' | 'contraste';
 }
 
@@ -251,15 +254,15 @@ export const ORDER_STATUS_COLORS: Record<OrderStatus, string> = {
 };
 
 export const BUSINESS_CATEGORIES = [
-  { value: 'moda', label: '👕 Moda y ropa' },
-  { value: 'alimentos', label: '🍔 Alimentos y restaurantes' },
-  { value: 'belleza', label: '💄 Belleza' },
-  { value: 'tecnologia', label: '📱 Tecnología' },
-  { value: 'hogar', label: '🏠 Hogar' },
-  { value: 'regalos', label: '🎁 Regalos y accesorios' },
-  { value: 'artesanias', label: '🎨 Artesanías' },
-  { value: 'servicios', label: '🛠 Servicios profesionales' },
-  { value: 'educacion', label: '📚 Educación' },
+  { value: 'moda', label: 'Moda y ropa' },
+  { value: 'alimentos', label: 'Alimentos y restaurantes' },
+  { value: 'belleza', label: 'Belleza' },
+  { value: 'tecnologia', label: 'Tecnología' },
+  { value: 'hogar', label: 'Hogar' },
+  { value: 'regalos', label: 'Regalos y accesorios' },
+  { value: 'artesanias', label: 'Artesanías' },
+  { value: 'servicios', label: 'Servicios profesionales' },
+  { value: 'educacion', label: 'Educación' },
   { value: 'otros', label: 'Otros' },
 ] as const;
 
