@@ -41,7 +41,7 @@ export default function RenewalBar({ business }: { business: Business }) {
           >
             {r.action}
           </Link>
-          {r.level === 'aviso' && <button onClick={close} className="min-h-[44px] text-[15px] font-medium underline underline-offset-4">Mañana</button>}
+          {r.level === 'aviso' && <button onClick={close} className="min-h-[44px] text-[15px] font-medium underline underline-offset-4">Recordarme mañana</button>}
         </div>
       </div>
     </aside>

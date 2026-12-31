@@ -64,7 +64,7 @@ export default function Sales() {
                         <li key={b.id} className="p-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                           <div className="min-w-0">
                             <p className="font-medium truncate">{b.name}</p>
-                            <p className={`text-sm ${r.level === 'aviso' ? 'text-black/60' : 'text-red-700'}`}>{r.title}</p>
+                            <p className={`text-sm ${r.level === 'aviso' ? 'text-black/60' : 'text-red-700'}`}>{r.title.replace(/^Tu /, 'Su ').replace(' tu ', ' su ')}</p>
                             <p className="text-sm text-black/60">
                               {isTrial(b) || b.trialEndsAt === b.planExpiresAt ? 'Prueba' : 'Plan'} {PLAN_FEATURES[b.plan].label}, {new Date(b.planExpiresAt!).toLocaleDateString('es-MX')}
                             </p>
